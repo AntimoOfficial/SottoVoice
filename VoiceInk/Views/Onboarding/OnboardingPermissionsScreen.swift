@@ -3,6 +3,7 @@ import SwiftUI
 struct OnboardingPermissionsScreen: View {
     let contentMaxWidth: CGFloat
     let isComplete: Bool
+    let isRechecking: Bool
     let activePermission: OnboardingPermissionKind
     let hasRequestedScreenRecording: Bool
     let stepNumber: (OnboardingPermissionKind) -> Int
@@ -23,9 +24,11 @@ struct OnboardingPermissionsScreen: View {
             permissionList
         } bottomBar: {
             OnboardingBottomBar(
-                leadingTitle: "Recheck",
+                leadingTitle: isRechecking ? "Checking" : "Recheck",
                 primaryTitle: "Continue",
                 isPrimaryEnabled: isComplete,
+                isLeadingEnabled: !isRechecking,
+                showsLeadingProgress: isRechecking,
                 onLeading: onRecheck,
                 onPrimary: onContinue
             )

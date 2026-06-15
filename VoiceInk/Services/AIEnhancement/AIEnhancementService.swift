@@ -26,7 +26,7 @@ class AIEnhancementService: ObservableObject {
     private let customVocabularyService: CustomVocabularyService
     private var baseTimeout: TimeInterval {
         let stored = UserDefaults.standard.integer(forKey: "EnhancementTimeoutSeconds")
-        return stored > 0 ? TimeInterval(stored) : 7
+        return stored > 0 ? TimeInterval(stored) : 15
     }
     private let rateLimitInterval: TimeInterval = 1.0
     private var lastRequestTime: Date?
@@ -75,7 +75,7 @@ class AIEnhancementService: ObservableObject {
         guard configuration.prompt != nil else { return false }
         guard let provider = configuration.provider else { return false }
 
-        if provider == .localCLI || provider == .ollama {
+        if provider == .localCLI || provider == .embedded {
             return true
         }
 
@@ -190,12 +190,11 @@ class AIEnhancementService: ObservableObject {
             self.lastUserMessageSent = formattedText
         }
 
-        if provider == .ollama {
+        if provider == .embedded {
             do {
-                let result = try await aiService.enhanceWithOllama(
+                let result = try await aiService.enhanceWithEmbeddedLLM(
                     text: formattedText,
                     systemPrompt: systemMessage,
-                    model: modelName,
                     timeout: baseTimeout
                 )
                 return AIEnhancementOutputFilter.filter(result)
@@ -205,7 +204,7 @@ class AIEnhancementService: ObservableObject {
                     case .timeout:
                         throw EnhancementError.timeout
                     default:
-                        throw EnhancementError.customError(localError.errorDescription ?? "An unknown Ollama error occurred.")
+                        throw EnhancementError.customError(localError.errorDescription ?? "The local model failed.")
                     }
                 } else {
                     throw EnhancementError.customError(error.localizedDescription)
@@ -398,6 +397,8 @@ class AIEnhancementService: ObservableObject {
     ) async throws -> (String, TimeInterval, String?) {
         let startTime = Date()
         let promptName = configuration.prompt?.title
+        let providerName = configuration.provider?.rawValue ?? "Unknown"
+        logger.notice("Enhancement started provider=\(providerName, privacy: .public) chars=\(text.count, privacy: .public)")
 
         do {
             let result = try await makeRequestWithRetry(
@@ -407,8 +408,10 @@ class AIEnhancementService: ObservableObject {
             )
             let endTime = Date()
             let duration = endTime.timeIntervalSince(startTime)
+            logger.notice("Enhancement completed provider=\(providerName, privacy: .public) duration=\(duration, privacy: .public)s")
             return (result, duration, promptName)
         } catch {
+            logger.error("Enhancement failed provider=\(providerName, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
             throw error
         }
     }

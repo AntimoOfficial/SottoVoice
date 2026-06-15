@@ -84,13 +84,17 @@ struct VoiceInkApp: App {
         // Initialize services with proper sharing of instances
         let aiService = AIService()
         _aiService = StateObject(wrappedValue: aiService)
-        aiService.refreshOllamaAvailabilityInBackground()
+        aiService.refreshEmbeddedLLMAvailabilityInBackground()
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            aiService.prewarmEmbeddedLLMInBackground()
+        }
 
         let updaterViewModel = UpdaterViewModel()
         _updaterViewModel = StateObject(wrappedValue: updaterViewModel)
 
         let enhancementService = AIEnhancementService(aiService: aiService, modelContext: resolvedContainer.mainContext)
         _enhancementService = StateObject(wrappedValue: enhancementService)
+        SottoVoiceDefaults.installIfNeeded(enhancementService: enhancementService)
 
         // 1. Create modelsDirectory URL
         let appSupportDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

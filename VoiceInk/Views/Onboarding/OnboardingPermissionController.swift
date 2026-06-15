@@ -37,6 +37,31 @@ final class OnboardingPermissionController {
         reconcileActivePermission(with: diagnosedStatuses)
     }
 
+    func recheckPermissionStatuses() {
+        cancelRefreshTask()
+        coordinator.isRecheckingPermissions = true
+        refreshPermissionStatuses()
+
+        coordinator.refreshTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                coordinator.isRecheckingPermissions = false
+                coordinator.refreshTask = nil
+            }
+
+            for _ in 0..<8 {
+                guard !Task.isCancelled else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                refreshPermissionStatuses()
+
+                if coordinator.requiredPermissionsGranted {
+                    return
+                }
+            }
+        }
+    }
+
     func reconcileActivePermission(with statuses: [OnboardingPermissionKind: OnboardingPermissionStatus]) {
         if let storedPermission = OnboardingPermissionKind(rawValue: coordinator.storedActivePermission),
            !isLocked(storedPermission, statuses: statuses),
@@ -110,6 +135,7 @@ final class OnboardingPermissionController {
     func cancelRefreshTask() {
         coordinator.refreshTask?.cancel()
         coordinator.refreshTask = nil
+        coordinator.isRecheckingPermissions = false
     }
 
     private func diagnose(_ permission: OnboardingPermissionKind) -> OnboardingPermissionStatus {

@@ -25,7 +25,7 @@ struct StarterModeTemplate: Identifiable {
     let isDefault: Bool
 
     var featureLabels: [String] {
-        var labels = ["Parakeet V3", "Realtime"]
+        var labels = ["Whisper", "Local ASR"]
 
         if usesAIEnhancement {
             labels.append("AI")
@@ -51,7 +51,7 @@ enum StarterModeCatalog {
             name: "Dictation",
             icon: .symbol("mic.fill"),
             description: "Fast local transcription with no AI enhancement.",
-            guidance: "Use this when you want the quickest possible voice-to-text result. It records with Parakeet V3 and pastes the transcript as-is.",
+            guidance: "Use this when you want local multilingual voice-to-text with no AI cleanup. It records with Whisper and pastes the transcript as-is.",
             promptId: nil,
             outputMode: .paste,
             usesAIEnhancement: false,

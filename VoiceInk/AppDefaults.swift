@@ -2,14 +2,15 @@ import Foundation
 
 enum AppDefaults {
     static func registerDefaults() {
-        UserDefaults.standard.register(defaults: [
+        let defaults = UserDefaults.standard
+        defaults.register(defaults: [
             // Onboarding & General
             "hasCompletedOnboardingV2": false,
             "hasPreparedOnboardingV2": false,
             "enableAnnouncements": true,
 
             // Clipboard
-            "restoreClipboardAfterPaste": true,
+            "restoreClipboardAfterPaste": false,
             "clipboardRestoreDelay": 2.0,
             "useAppleScriptPaste": false,
 
@@ -42,15 +43,24 @@ enum AppDefaults {
             "middleClickActivationDelay": 200,
 
             // Enhancement
-            "SkipShortEnhancement": true,
+            "SkipShortEnhancement": false,
             "ShortEnhancementWordThreshold": 3,
-            "EnhancementTimeoutSeconds": 7,
+            "EnhancementTimeoutSeconds": 15,
             "EnhancementRetryOnTimeout": true,
+            "selectedAIProvider": AIProvider.embedded.rawValue,
+            "SottoVoiceLocalSelectedModel": EmbeddedLLMService.modelName,
 
             // Model
             "PrewarmModelOnWake": true,
 
         ])
+
+        let migrationKey = "SottoVoiceLocalQwenDefaultApplied"
+        if !defaults.bool(forKey: migrationKey) {
+            defaults.set(AIProvider.embedded.rawValue, forKey: "selectedAIProvider")
+            defaults.set(EmbeddedLLMService.modelName, forKey: "SottoVoiceLocalSelectedModel")
+            defaults.set(true, forKey: migrationKey)
+        }
 
         PunctuationCleanupMode.migrateLegacyUserDefaultIfNeeded()
         PasteMethod.migrateLegacyUserDefaultIfNeeded()

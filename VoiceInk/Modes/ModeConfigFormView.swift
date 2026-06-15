@@ -31,28 +31,13 @@ struct ModeConfigFormView: View {
         warmupSnapshot.transcriptionModel(named: effectiveModelName)
     }
 
+    private var localWhisperModels: [any TranscriptionModel] {
+        warmupSnapshot.usableTranscriptionModels.filter { $0.provider == .whisper }
+    }
+
     private var selectedPrompt: CustomPrompt? {
         guard let selectedPromptId = draft.selectedPromptId else { return nil }
         return warmupSnapshot.prompts.first { $0.id == selectedPromptId }
-    }
-
-    private var aiProviderOptions: [AIProvider] {
-        warmupSnapshot.connectedAIProviders
-    }
-
-    private var configuredSelectedAIProvider: AIProvider? {
-        let selectedProvider: AIProvider?
-        if let providerName = draft.selectedAIProvider {
-            selectedProvider = AIProvider(rawValue: providerName)
-        } else {
-            selectedProvider = aiProviderOptions.first
-        }
-
-        guard let selectedProvider,
-              selectedProvider.supportsEnhancement,
-              aiProviderOptions.contains(selectedProvider) else { return nil }
-
-        return selectedProvider
     }
 
     var body: some View {
@@ -64,6 +49,8 @@ struct ModeConfigFormView: View {
             footer
         }
         .onAppear {
+            applyLocalTranscriptionDefault()
+            applyLocalEnhancementDefaults()
             applyOutputRules()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 isNameFieldFocused = true
@@ -160,8 +147,8 @@ struct ModeConfigFormView: View {
 
     private var transcriptionSection: some View {
         Section("Transcription") {
-            if warmupSnapshot.usableTranscriptionModels.isEmpty {
-                Text("No transcription models available. Please connect to a cloud service or download a local model in the AI Models tab.")
+            if localWhisperModels.isEmpty {
+                Text("No transcription models available. Download or import a local Whisper model in Models.")
                     .foregroundColor(.secondary)
             } else {
                 let modelBinding = Binding<String?>(
@@ -170,7 +157,7 @@ struct ModeConfigFormView: View {
                 )
 
                 Picker("Model", selection: modelBinding) {
-                    ForEach(warmupSnapshot.usableTranscriptionModels, id: \.name) { model in
+                    ForEach(localWhisperModels, id: \.name) { model in
                         Text(model.displayName).tag(model.name as String?)
                     }
                 }
@@ -306,134 +293,48 @@ struct ModeConfigFormView: View {
     }
 
     private var aiEnhancementSection: some View {
-        Section("AI Enhancement") {
-            Toggle("AI Enhancement", isOn: $draft.isAIEnhancementEnabled)
+        Section("Local Cleanup") {
+            Toggle("Local Cleanup", isOn: $draft.isAIEnhancementEnabled)
                 .onChange(of: draft.isAIEnhancementEnabled) { _, newValue in
                     if newValue {
-                        if configuredSelectedAIProvider == nil {
-                            draft.selectedAIProvider = aiProviderOptions.first?.rawValue
-                            draft.selectedAIModel = nil
-                        }
-                        if draft.selectedAIModel == nil,
-                           let provider = configuredSelectedAIProvider,
-                           provider != .localCLI {
-                            draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
-                        }
+                        applyLocalEnhancementDefaults()
                         if draft.selectedPromptId == nil {
                             draft.selectedPromptId = warmupSnapshot.firstPromptId
                         }
-                        if configuredSelectedAIProvider == .ollama {
-                            aiService.refreshOllamaAvailabilityInBackground()
-                        }
                     }
                 }
-
-            let providerBinding = Binding<AIProvider>(
-                get: {
-                    configuredSelectedAIProvider ?? aiProviderOptions.first ?? .gemini
-                },
-                set: { newValue in
-                    draft.selectedAIProvider = newValue.rawValue
-                    draft.selectedAIModel = nil
-                }
-            )
 
             if draft.isAIEnhancementEnabled {
-                let providerOptions = aiProviderOptions
-
-                if providerOptions.isEmpty {
-                    LabeledContent("AI Provider") {
-                        Text("No providers connected")
-                            .foregroundColor(.secondary)
-                            .italic()
-                    }
-                } else {
-                    Picker("AI Provider", selection: providerBinding) {
-                        ForEach(providerOptions, id: \.self) { provider in
-                            Text(provider.rawValue).tag(provider)
-                        }
-                    }
-                    .onChange(of: draft.selectedAIProvider) { _, newValue in
-                        if let provider = newValue.flatMap({ AIProvider(rawValue: $0) }) {
-                            switch provider {
-                            case .localCLI:
-                                draft.selectedAIModel = nil
-                            case .ollama:
-                                if draft.selectedAIModel == nil || draft.selectedAIModel?.isEmpty == true {
-                                    draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
-                                }
-                                aiService.refreshOllamaAvailabilityInBackground()
-                            default:
-                                draft.selectedAIModel = provider.defaultModel
-                            }
-                        }
+                LabeledContent("Model") {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(EmbeddedLLMService.modelName)
+                        Text("On-device")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
 
-                if let provider = configuredSelectedAIProvider {
-                    aiModelPicker(for: provider)
-                    promptPicker
-                    contextAwarenessRow
-                }
+                promptPicker
+                contextAwarenessRow
             }
         }
     }
 
-    @ViewBuilder
-    private func aiModelPicker(for provider: AIProvider) -> some View {
-        if provider == .localCLI {
-            LabeledContent("AI Model") {
-                Text("Default")
-                    .foregroundColor(.secondary)
-            }
-            .onAppear {
-                draft.selectedAIModel = nil
-            }
-        } else {
-            let models = aiModelOptions(for: provider)
-            if models.isEmpty {
-                LabeledContent("AI Model") {
-                    Text(provider == .openRouter ? LocalizedStringKey("No models loaded") : LocalizedStringKey("No models available"))
-                        .foregroundColor(.secondary)
-                        .italic()
-                }
-            } else {
-                let modelBinding = Binding<String>(
-                    get: {
-                        if let model = draft.selectedAIModel, !model.isEmpty { return model }
-                        return warmupSnapshot.selectedModel(for: provider)
-                    },
-                    set: { newModelValue in
-                        draft.selectedAIModel = newModelValue
-                    }
-                )
-
-                Picker("AI Model", selection: modelBinding) {
-                    ForEach(models, id: \.self) { model in
-                        Text(model).tag(model)
-                    }
-                }
-
-                if provider == .openRouter {
-                    Button("Refresh Models") {
-                        Task { await aiService.fetchOpenRouterModels() }
-                    }
-                    .help("Refresh models")
-                }
-            }
-        }
+    private func applyLocalEnhancementDefaults() {
+        draft.selectedAIProvider = AIProvider.embedded.rawValue
+        draft.selectedAIModel = EmbeddedLLMService.modelName
+        aiService.refreshEmbeddedLLMAvailabilityInBackground()
     }
 
-    private func aiModelOptions(for provider: AIProvider) -> [String] {
-        var models = warmupSnapshot.availableModels(for: provider)
-
-        if let selectedModel = draft.selectedAIModel,
-           !selectedModel.isEmpty,
-           !models.contains(selectedModel) {
-            models.insert(selectedModel, at: 0)
+    private func applyLocalTranscriptionDefault() {
+        if let selectedName = draft.selectedTranscriptionModelName,
+           localWhisperModels.contains(where: { $0.name == selectedName }) {
+            return
         }
 
-        return models
+        draft.selectedTranscriptionModelName = localWhisperModels.first(where: {
+            $0.name == SottoVoiceDefaults.transcriptionModelName
+        })?.name ?? localWhisperModels.first?.name
     }
 
     private var promptPicker: some View {
@@ -520,8 +421,7 @@ struct ModeConfigFormView: View {
 
     private var canRespond: Bool {
         draft.isAIEnhancementEnabled &&
-            selectedPrompt != nil &&
-            configuredSelectedAIProvider != nil
+            selectedPrompt != nil
     }
 
     private func applyOutputRules() {

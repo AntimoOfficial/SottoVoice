@@ -1,8 +1,9 @@
 // LocalBuild.xcconfig
 // Build configuration for local/unsigned builds (no Apple Developer certificate required).
-// Used by `make local` — does NOT affect Debug or Release configurations.
+// Used by shell builds. The Xcode Debug configuration mirrors these local settings.
 
-// Ad-hoc signing (works without a developer account)
+// Xcode performs its normal ad-hoc Debug signing first. The shared scheme then
+// applies a stable explicit designated requirement after the build completes.
 CODE_SIGN_IDENTITY = -
 CODE_SIGN_STYLE = Manual
 DEVELOPMENT_TEAM =

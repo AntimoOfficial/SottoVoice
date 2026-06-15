@@ -90,7 +90,6 @@ enum TriggerTemplateCatalog {
                 .init(bundleIdentifier: "com.exafunction.windsurf", names: ["Windsurf"]),
                 .init(bundleIdentifier: "dev.kiro.desktop", names: ["Kiro"]),
                 .init(bundleIdentifier: "ai.lmstudio.LMStudio", names: ["LM Studio"]),
-                .init(bundleIdentifier: "com.ollama.ollama", names: ["Ollama"]),
                 .init(bundleIdentifier: "ai.jan", names: ["Jan"]),
                 .init(bundleIdentifier: "com.msty.app", names: ["Msty"]),
                 .init(bundleIdentifier: "com.microsoft.VSCode", names: ["Visual Studio Code", "Code"]),

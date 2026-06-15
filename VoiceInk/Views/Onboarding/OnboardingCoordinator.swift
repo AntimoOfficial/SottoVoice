@@ -28,21 +28,8 @@ final class OnboardingCoordinator: ObservableObject {
         }
     }
 
-    @Published var storedOnboardingAIProvider: String {
-        didSet {
-            defaults.set(storedOnboardingAIProvider, forKey: OnboardingStorageKeys.aiProvider)
-        }
-    }
-
-    @Published var hasSkippedAPISetup: Bool {
-        didSet {
-            defaults.set(hasSkippedAPISetup, forKey: OnboardingStorageKeys.skippedAPISetup)
-        }
-    }
-
     @Published var permissionStatuses: [OnboardingPermissionKind: OnboardingPermissionStatus] = [:]
-    @Published var isSelectedAPIProviderVerified = false
-    @Published var isShowingSkipAPISetupWarning = false
+    @Published var isRecheckingPermissions = false
     @Published var hasExperienceModeShortcut = false
     @Published var isExperienceModeInstalled = false
     @Published var experienceTextByKind: [OnboardingExperienceKind: String] = [:]
@@ -60,8 +47,6 @@ final class OnboardingCoordinator: ObservableObject {
         self.storedActivePermission = defaults.string(forKey: OnboardingStorageKeys.activePermission) ?? OnboardingPermissionKind.microphone.rawValue
         self.hasRequestedScreenRecording = defaults.bool(forKey: OnboardingStorageKeys.requestedScreenRecording)
         self.experienceStepIndex = defaults.integer(forKey: OnboardingStorageKeys.experienceIndex)
-        self.storedOnboardingAIProvider = defaults.string(forKey: OnboardingStorageKeys.aiProvider) ?? AIProvider.groq.rawValue
-        self.hasSkippedAPISetup = defaults.bool(forKey: OnboardingStorageKeys.skippedAPISetup)
     }
 
     deinit {
@@ -77,7 +62,11 @@ final class OnboardingCoordinator: ObservableObject {
             return .experience
         }
 
-        return storedStage == "parakeet" ? .model : .permissions
+        if storedStage == "api" || storedStage == "model" || storedStage == "parakeet" {
+            return .experience
+        }
+
+        return .permissions
     }
 
     var activePermission: OnboardingPermissionKind {
@@ -197,40 +186,7 @@ final class OnboardingCoordinator: ObservableObject {
         return !trimmedText.isEmpty
     }
 
-    var onboardingProviderOptions: [AIProvider] {
-        let preferredOrder: [AIProvider] = [
-            .groq,
-            .cerebras,
-            .gemini,
-            .openAI,
-            .openRouter,
-            .anthropic,
-            .mistral
-        ]
-
-        let supportedProviders = AIProvider.allCases.filter { provider in
-            provider.supportsEnhancement &&
-                provider.requiresAPIKey &&
-                provider != .custom
-        }
-
-        return supportedProviders.sorted { first, second in
-            let firstIndex = preferredOrder.firstIndex(of: first) ?? Int.max
-            let secondIndex = preferredOrder.firstIndex(of: second) ?? Int.max
-
-            if firstIndex != secondIndex {
-                return firstIndex < secondIndex
-            }
-
-            return first.rawValue < second.rawValue
-        }
-    }
-
     var activeExperienceSteps: [OnboardingExperienceStep] {
-        if hasSkippedAPISetup && !isSelectedAPIProviderVerified {
-            return OnboardingExperienceCatalog.steps.filter { !$0.requiresVerifiedAPIProvider }
-        }
-
         return OnboardingExperienceCatalog.steps
     }
 
@@ -263,50 +219,13 @@ final class OnboardingCoordinator: ObservableObject {
         return OnboardingStage.baseStepCount + index + priorContextScreens + 1
     }
 
-    var selectedOnboardingProvider: AIProvider {
-        if let storedProvider = AIProvider(rawValue: storedOnboardingAIProvider),
-           onboardingProviderOptions.contains(storedProvider) {
-            return storedProvider
-        }
-
-        if onboardingProviderOptions.contains(.groq) {
-            return .groq
-        }
-
-        return onboardingProviderOptions.first ?? .groq
-    }
-
-    var requiredTranscriptionModel: FluidAudioModel? {
-        TranscriptionModelRegistry.models
-            .compactMap { $0 as? FluidAudioModel }
-            .first { $0.name == "parakeet-tdt-0.6b-v3" }
-    }
-
-    func selectedOnboardingProviderBinding(aiService: AIService) -> Binding<AIProvider> {
-        Binding(
-            get: { [weak self] in
-                self?.selectedOnboardingProvider ?? .groq
-            },
-            set: { [weak self] provider in
-                self?.flow.selectOnboardingProvider(provider, aiService: aiService)
-            }
-        )
-    }
-
-    func isTranscriptionModelDownloaded(using modelManager: FluidAudioModelManager) -> Bool {
-        guard let requiredTranscriptionModel else { return false }
-        return modelManager.isFluidAudioModelDownloaded(requiredTranscriptionModel)
-    }
-
-    func isReadyForExperience(isTranscriptionModelDownloaded: Bool) -> Bool {
+    func isReadyForExperience() -> Bool {
         requiredPermissionsGranted &&
-            hasSelectedOnboardingMicrophone &&
-            isTranscriptionModelDownloaded &&
-            (isSelectedAPIProviderVerified || hasSkippedAPISetup)
+            hasSelectedOnboardingMicrophone
     }
 
-    func isCurrentExperienceReady(isTranscriptionModelDownloaded: Bool) -> Bool {
-        isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) &&
+    func isCurrentExperienceReady() -> Bool {
+        isReadyForExperience() &&
             isExperienceModeInstalled &&
             hasExperienceModeShortcut
     }
@@ -318,16 +237,14 @@ enum OnboardingStorageKeys {
     static let activePermission = "onboardingActivePermission"
     static let requestedScreenRecording = "onboardingRequestedScreenRecording"
     static let experienceIndex = "onboardingExperienceIndex"
-    static let aiProvider = "onboardingAIProvider"
-    static let skippedAPISetup = "onboardingSkippedAPISetup"
 
     static let onboardingKeys = [
         stage,
         activePermission,
         requestedScreenRecording,
-        aiProvider,
-        skippedAPISetup,
         experienceIndex,
+        "onboardingAIProvider",
+        "onboardingSkippedAPISetup",
         "onboardingStarterModeIndex"
     ]
 }

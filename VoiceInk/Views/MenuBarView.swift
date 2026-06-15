@@ -70,7 +70,7 @@ struct MenuBarView: View {
                 }
 
                 Button("Manage Models") {
-                    menuBarManager.openMainWindowAndNavigate(to: "AI Models")
+                    menuBarManager.openMainWindowAndNavigate(to: "Models")
                 }
             } label: {
                 HStack {

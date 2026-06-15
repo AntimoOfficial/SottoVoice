@@ -1,10 +1,15 @@
-# Define a directory for dependencies in the user's home folder
-DEPS_DIR := $(HOME)/VoiceInk-Dependencies
+# Keep build dependencies project-local and shallow for reproducible local builds.
+DEPS_DIR := $(CURDIR)/.dependencies
 WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
+WHISPER_CPP_COMMIT := df7638d8229a243af8a4b5a8ae557e0d74e0a0ae
 FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
+LLAMA_CPP_DIR := $(DEPS_DIR)/llama.cpp
+LLAMA_CPP_COMMIT := ebc10770ac5a9331824c53ef0c6adad780904dc3
+LLAMA_BUILD_DIR := $(LLAMA_CPP_DIR)/build-sottovoice
+LLAMA_SERVER_PATH := $(LLAMA_BUILD_DIR)/bin/llama-server
 LOCAL_DERIVED_DATA := $(CURDIR)/.local-build
 
-.PHONY: all clean whisper setup build local check healthcheck help dev run
+.PHONY: all clean whisper llama setup setup-local-llm build local check healthcheck help dev run
 
 # Default target
 all: check build
@@ -28,21 +33,51 @@ whisper:
 	@if [ ! -d "$(FRAMEWORK_PATH)" ]; then \
 		echo "Building whisper.xcframework in $(DEPS_DIR)..."; \
 		if [ ! -d "$(WHISPER_CPP_DIR)" ]; then \
-			git clone https://github.com/ggerganov/whisper.cpp.git $(WHISPER_CPP_DIR); \
-		else \
-			(cd $(WHISPER_CPP_DIR) && git pull); \
+			git clone --depth 1 https://github.com/ggerganov/whisper.cpp.git $(WHISPER_CPP_DIR); \
 		fi; \
+		cd $(WHISPER_CPP_DIR) && git fetch --depth 1 origin $(WHISPER_CPP_COMMIT) && git checkout --detach $(WHISPER_CPP_COMMIT); \
 		cd $(WHISPER_CPP_DIR) && ./build-xcframework.sh; \
 	else \
 		echo "whisper.xcframework already built in $(DEPS_DIR), skipping build"; \
 	fi
 
-setup: whisper
+llama:
+	@mkdir -p $(DEPS_DIR)
+	@if [ ! -x "$(LLAMA_SERVER_PATH)" ]; then \
+		echo "Building the embedded llama.cpp runtime..."; \
+		if [ ! -d "$(LLAMA_CPP_DIR)" ]; then \
+			git clone --depth 1 https://github.com/ggml-org/llama.cpp.git $(LLAMA_CPP_DIR); \
+		fi; \
+		cd $(LLAMA_CPP_DIR) && git fetch --depth 1 origin $(LLAMA_CPP_COMMIT) && git checkout --detach $(LLAMA_CPP_COMMIT); \
+		cmake -S $(LLAMA_CPP_DIR) -B $(LLAMA_BUILD_DIR) \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DBUILD_SHARED_LIBS=OFF \
+			-DGGML_METAL=ON \
+			-DGGML_METAL_EMBED_LIBRARY=ON \
+			-DGGML_BLAS=ON \
+			-DGGML_BLAS_VENDOR=Apple \
+			-DLLAMA_BUILD_TESTS=OFF \
+			-DLLAMA_BUILD_EXAMPLES=OFF \
+			-DLLAMA_BUILD_TOOLS=ON \
+			-DLLAMA_BUILD_SERVER=ON \
+			-DLLAMA_BUILD_UI=OFF \
+			-DLLAMA_CURL=OFF \
+			-DLLAMA_OPENSSL=OFF; \
+		cmake --build $(LLAMA_BUILD_DIR) --target llama-server --config Release -j 8; \
+	else \
+		echo "Embedded llama.cpp runtime is ready, skipping build"; \
+	fi
+
+setup: whisper llama
 	@echo "Whisper framework is ready at $(FRAMEWORK_PATH)"
-	@echo "Please ensure your Xcode project references the framework from this new location."
+	@echo "Local model runtime is ready at $(LLAMA_SERVER_PATH)"
+	@./script/install_local_model.sh
+
+setup-local-llm: setup
+	@echo "Local cleanup dependencies are ready"
 
 build: setup
-	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Debug CODE_SIGN_IDENTITY="" build
+	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Debug build
 
 # Build for local use without Apple Developer certificate
 local: check setup
@@ -51,7 +86,6 @@ local: check setup
 	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Debug \
 		-derivedDataPath "$(LOCAL_DERIVED_DATA)" \
 		-xcconfig LocalBuild.xcconfig \
-		CODE_SIGN_IDENTITY="-" \
 		CODE_SIGNING_REQUIRED=NO \
 		CODE_SIGNING_ALLOWED=YES \
 		DEVELOPMENT_TEAM="" \
@@ -104,7 +138,9 @@ help:
 	@echo "Available targets:"
 	@echo "  check/healthcheck  Check if required CLI tools are installed"
 	@echo "  whisper            Clone and build whisper.cpp XCFramework"
-	@echo "  setup              Copy whisper XCFramework to VoiceInk project"
+	@echo "  llama              Clone and build the embedded llama.cpp runtime"
+	@echo "  setup              Prepare local Whisper, llama.cpp, and Qwen"
+	@echo "  setup-local-llm    Alias for setup"
 	@echo "  build              Build the VoiceInk Xcode project"
 	@echo "  local              Build for local use (no Apple Developer certificate needed)"
 	@echo "  run                Launch the built VoiceInk app"

@@ -282,7 +282,7 @@ class ImportExportService {
 
             showImportSuccessAlert(
                 message: String(format: String(localized: "Settings imported successfully from %@.\n\nImported: %@."), url.lastPathComponent, categorySummary(for: selectedCategories)),
-                needsAPIKeyReminder: needsAPIKeyReminder(for: selectedCategories)
+                needsLocalModelReminder: needsLocalModelReminder(for: selectedCategories)
             )
         } catch {
             showAlert(title: String(localized: "Import Error"), message: String(format: String(localized: "Error importing settings: %@. The file might be corrupted or not in the correct format."), error.localizedDescription))
@@ -318,7 +318,7 @@ class ImportExportService {
             .joined(separator: ", ")
     }
 
-    private func needsAPIKeyReminder(for categories: Set<BackupCategory>) -> Bool {
+    private func needsLocalModelReminder(for categories: Set<BackupCategory>) -> Bool {
         !categories.isDisjoint(with: [.prompts, .modes, .customModels])
     }
 
@@ -333,28 +333,28 @@ class ImportExportService {
         }
     }
 
-    private func showImportSuccessAlert(message: String, needsAPIKeyReminder: Bool) {
+    private func showImportSuccessAlert(message: String, needsLocalModelReminder: Bool) {
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.messageText = String(localized: "Import Successful")
             var informativeText = message
-            if needsAPIKeyReminder {
-                informativeText += "\n\n" + String(localized: "IMPORTANT: If you were using AI enhancement features, please make sure to reconfigure your API keys in the AI Models section.")
+            if needsLocalModelReminder {
+                informativeText += "\n\n" + String(localized: "Local cleanup uses the app-managed Qwen model and does not require an API key.")
             }
             informativeText += "\n\n" + String(localized: "It is recommended to restart VoiceInk for all changes to take full effect.")
             alert.informativeText = informativeText
             alert.alertStyle = .informational
             alert.addButton(withTitle: String(localized: "OK"))
-            if needsAPIKeyReminder {
-                alert.addButton(withTitle: String(localized: "Configure API Keys"))
+            if needsLocalModelReminder {
+                alert.addButton(withTitle: String(localized: "View Local Models"))
             }
             
             let response = alert.runModal()
-            if needsAPIKeyReminder && response == .alertSecondButtonReturn {
+            if needsLocalModelReminder && response == .alertSecondButtonReturn {
                 NotificationCenter.default.post(
                     name: .navigateToDestination,
                     object: nil,
-                    userInfo: ["destination": "AI Models"]
+                    userInfo: ["destination": "Models"]
                 )
             }
         }

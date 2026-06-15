@@ -6,6 +6,24 @@
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES"
       buildArchitectures = "Automatic">
+      <PostActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Apply Stable Local Signature"
+               scriptText = "&quot;${SRCROOT}/script/sign_local_app.sh&quot; &quot;${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}&quot;&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "E11473AF2CBE0F0A00318EE4"
+                     BuildableName = "VoiceInk.app"
+                     BlueprintName = "VoiceInk"
+                     ReferencedContainer = "container:VoiceInk.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"

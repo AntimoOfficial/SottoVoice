@@ -14,7 +14,7 @@ enum AIProvider: String, CaseIterable {
     case soniox = "Soniox"
     case speechmatics = "Speechmatics"
     case assemblyAI = "AssemblyAI"
-    case ollama = "Ollama"
+    case embedded = "SottoVoice Local"
     case localCLI = "Local CLI"
     case custom = "Custom"
     
@@ -45,8 +45,8 @@ enum AIProvider: String, CaseIterable {
             return "https://asr.api.speechmatics.com/v2"
         case .assemblyAI:
             return "https://api.assemblyai.com/v2/transcript"
-        case .ollama:
-            return UserDefaults.standard.string(forKey: "ollamaBaseURL") ?? "http://localhost:11434"
+        case .embedded:
+            return ""
         case .localCLI:
             return ""
         case .custom:
@@ -78,8 +78,8 @@ enum AIProvider: String, CaseIterable {
             return "speechmatics-enhanced"
         case .assemblyAI:
             return "universal-3-pro"
-        case .ollama:
-            return UserDefaults.standard.string(forKey: "ollamaSelectedModel") ?? "mistral"
+        case .embedded:
+            return EmbeddedLLMService.modelName
         case .localCLI:
             return "local-cli"
         case .custom:
@@ -150,8 +150,8 @@ enum AIProvider: String, CaseIterable {
             return ["speechmatics-enhanced"]
         case .assemblyAI:
             return ["universal-3-pro"]
-        case .ollama:
-            return []
+        case .embedded:
+            return [EmbeddedLLMService.modelName]
         case .localCLI:
             return []
         case .custom:
@@ -163,7 +163,7 @@ enum AIProvider: String, CaseIterable {
     
     var requiresAPIKey: Bool {
         switch self {
-        case .ollama, .localCLI:
+        case .embedded, .localCLI:
             return false
         default:
             return true
@@ -180,8 +180,8 @@ enum AIProvider: String, CaseIterable {
     }
 }
 
-struct OllamaRefreshResult {
-    let models: [OllamaModel]
+struct EmbeddedLLMRefreshResult {
+    let models: [EmbeddedLLMModel]
     let errorMessage: String?
 }
 
@@ -211,12 +211,7 @@ class AIService: ObservableObject {
                 }
             } else {
                 self.apiKey = ""
-                self.isAPIKeyValid = selectedProvider == .localCLI ? localCLIService.isConfigured : true
-                if selectedProvider == .ollama {
-                    Task {
-                        await refreshOllamaAvailability()
-                    }
-                }
+                self.isAPIKeyValid = configurationState(for: selectedProvider)
             }
             NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
         }
@@ -224,12 +219,12 @@ class AIService: ObservableObject {
     
     @Published private var selectedModels: [AIProvider: String] = [:]
     private let userDefaults = UserDefaults.standard
-    private lazy var ollamaService = OllamaService()
+    private let embeddedLLMService = EmbeddedLLMService.shared
     private lazy var localCLIService = LocalCLIService()
     private var apiKeyChangeObserver: NSObjectProtocol?
     
     @Published private var openRouterModels: [String] = []
-    @Published private(set) var isOllamaRefreshing = false
+    @Published private(set) var isEmbeddedLLMRefreshing = false
     
     var connectedProviders: [AIProvider] {
         AIProvider.allCases.filter { provider in
@@ -239,8 +234,8 @@ class AIService: ObservableObject {
 
             if provider == .custom {
                 return CustomAIProviderManager.shared.hasConfiguredModels
-            } else if provider == .ollama {
-                return ollamaService.isConnected
+            } else if provider == .embedded {
+                return embeddedLLMService.isConfigured
             } else if provider == .localCLI {
                 return localCLIService.isConfigured
             } else if provider.requiresAPIKey {
@@ -253,7 +248,7 @@ class AIService: ObservableObject {
     var currentModel: String {
         if let selectedModel = selectedModels[selectedProvider],
            !selectedModel.isEmpty,
-           (selectedProvider == .ollama && !selectedModel.isEmpty) || availableModels.contains(selectedModel) {
+           (selectedProvider == .embedded && !selectedModel.isEmpty) || availableModels.contains(selectedModel) {
             return selectedModel
         }
         return selectedProvider.defaultModel
@@ -283,8 +278,8 @@ class AIService: ObservableObject {
     }
 
     func availableModels(for provider: AIProvider) -> [String] {
-        if provider == .ollama {
-            return ollamaService.availableModels.map { $0.name }
+        if provider == .embedded {
+            return embeddedLLMService.availableModels.map { $0.name }
         } else if provider == .openRouter {
             return openRouterModels
         } else if provider == .custom {
@@ -297,12 +292,15 @@ class AIService: ObservableObject {
         if userDefaults.string(forKey: "selectedAIProvider") == "GROQ" {
             userDefaults.set("Groq", forKey: "selectedAIProvider")
         }
+        if userDefaults.string(forKey: "selectedAIProvider") == "Ollama" {
+            userDefaults.set(AIProvider.embedded.rawValue, forKey: "selectedAIProvider")
+        }
 
         if let savedProvider = userDefaults.string(forKey: "selectedAIProvider"),
            let provider = AIProvider(rawValue: savedProvider) {
             self.selectedProvider = provider
         } else {
-            self.selectedProvider = .gemini
+            self.selectedProvider = .embedded
         }
 
         if selectedProvider.requiresAPIKey {
@@ -311,7 +309,7 @@ class AIService: ObservableObject {
                 self.isAPIKeyValid = true
             }
         } else {
-            self.isAPIKeyValid = selectedProvider == .localCLI ? localCLIService.isConfigured : true
+            self.isAPIKeyValid = configurationState(for: selectedProvider)
         }
 
         loadSavedModelSelections()
@@ -355,7 +353,7 @@ class AIService: ObservableObject {
             }
         } else {
             apiKey = ""
-            isAPIKeyValid = selectedProvider == .localCLI ? localCLIService.isConfigured : true
+            isAPIKeyValid = configurationState(for: selectedProvider)
         }
     }
     
@@ -393,9 +391,7 @@ class AIService: ObservableObject {
         let key = "\(provider.rawValue)SelectedModel"
         userDefaults.set(model, forKey: key)
 
-        if provider == .ollama {
-            updateSelectedOllamaModel(model)
-        } else if provider == .custom {
+        if provider == .custom {
             reloadSelectedProviderConfiguration()
         }
 
@@ -493,112 +489,67 @@ class AIService: ObservableObject {
         NotificationCenter.default.post(name: .aiProviderKeyChanged, object: nil)
     }
     
-    func checkOllamaConnection(completion: @escaping (Bool) -> Void) {
-        Task { [weak self] in
-            guard let self = self else { return }
-            await self.refreshOllamaAvailability()
-            await MainActor.run {
-                completion(self.ollamaService.isConnected)
-            }
-        }
-    }
-    
-    func fetchOllamaModels() async -> [OllamaModel] {
-        let result = await refreshOllamaAvailability()
-        return result.models
-    }
-
-    func refreshOllamaAvailabilityInBackground() {
+    func refreshEmbeddedLLMAvailabilityInBackground() {
         Task { [weak self] in
             guard let self else { return }
-            await self.refreshOllamaAvailability()
+            _ = await self.refreshEmbeddedLLMAvailability()
+        }
+    }
+
+    func prewarmEmbeddedLLMInBackground() {
+        Task { @MainActor [weak self] in
+            guard let self, embeddedLLMService.isConfigured else { return }
+            try? await embeddedLLMService.prewarm()
+            objectWillChange.send()
         }
     }
 
     @MainActor
-    @discardableResult
-    func refreshOllamaConnectionAndModels() async -> [OllamaModel] {
-        let result = await refreshOllamaAvailability()
-        return result.models
-    }
-
-    @MainActor
-    func refreshOllamaAvailability() async -> OllamaRefreshResult {
-        guard !isOllamaRefreshing else {
-            return OllamaRefreshResult(models: ollamaService.availableModels, errorMessage: nil)
+    func refreshEmbeddedLLMAvailability() async -> EmbeddedLLMRefreshResult {
+        guard !isEmbeddedLLMRefreshing else {
+            return EmbeddedLLMRefreshResult(
+                models: embeddedLLMService.availableModels,
+                errorMessage: nil
+            )
         }
 
-        isOllamaRefreshing = true
+        isEmbeddedLLMRefreshing = true
         defer {
-            isOllamaRefreshing = false
+            isEmbeddedLLMRefreshing = false
+            objectWillChange.send()
             NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
         }
 
-        let result = await ollamaService.refreshConnectionAndModels()
+        let result = await embeddedLLMService.refreshStatus()
         switch result {
         case .success(let models):
-            return OllamaRefreshResult(models: models, errorMessage: nil)
+            return EmbeddedLLMRefreshResult(models: models, errorMessage: nil)
         case .failure(let error):
-            return OllamaRefreshResult(models: [], errorMessage: ollamaErrorMessage(for: error))
+            return EmbeddedLLMRefreshResult(models: [], errorMessage: error.localizedDescription)
         }
     }
 
-    private func ollamaErrorMessage(for error: Error) -> String {
-        if let llmKitError = error as? LLMKitError {
-            return ollamaErrorMessage(for: llmKitError)
-        }
-
-        if let localAIError = error as? LocalAIError,
-           let errorDescription = localAIError.errorDescription {
-            return errorDescription
-        }
-
-        let nsError = error as NSError
-        var details = [nsError.localizedDescription]
-
-        if let failingURL = nsError.userInfo["NSErrorFailingURLKey"] as? URL {
-            details.append("URL: \(failingURL.absoluteString)")
-        } else if let failingURLString = nsError.userInfo["NSErrorFailingURLStringKey"] as? String {
-            details.append("URL: \(failingURLString)")
-        }
-
-        details.append("Code: \(nsError.domain) \(nsError.code)")
-
-        if let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
-            details.append("Underlying: \(underlyingError.localizedDescription)")
-            details.append("Underlying code: \(underlyingError.domain) \(underlyingError.code)")
-        }
-
-        if let streamErrorCode = nsError.userInfo["_kCFStreamErrorCodeKey"] {
-            details.append("Network code: \(streamErrorCode)")
-        }
-
-        return details.joined(separator: "\n")
+    func enhanceWithEmbeddedLLM(
+        text: String,
+        systemPrompt: String,
+        timeout: TimeInterval = 30
+    ) async throws -> String {
+        try await embeddedLLMService.enhance(
+            text: text,
+            systemPrompt: systemPrompt,
+            timeout: timeout
+        )
     }
 
-    private func ollamaErrorMessage(for error: LLMKitError) -> String {
-        switch error {
-        case .httpError(let statusCode, let message):
-            let trimmedMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmedMessage.isEmpty else { return "HTTP \(statusCode)" }
-            return "HTTP \(statusCode): \(trimmedMessage)"
+    private func configurationState(for provider: AIProvider) -> Bool {
+        switch provider {
+        case .embedded:
+            return embeddedLLMService.isConfigured
+        case .localCLI:
+            return localCLIService.isConfigured
         default:
-            return error.localizedDescription
+            return true
         }
-    }
-    
-    func enhanceWithOllama(text: String, systemPrompt: String, model: String? = nil, timeout: TimeInterval = 30) async throws -> String {
-        try await ollamaService.enhance(text, withSystemPrompt: systemPrompt, model: model, timeout: timeout)
-    }
-
-    func updateOllamaBaseURL(_ newURL: String) {
-        ollamaService.baseURL = newURL
-        userDefaults.set(newURL, forKey: "ollamaBaseURL")
-    }
-    
-    func updateSelectedOllamaModel(_ modelName: String) {
-        ollamaService.selectedModel = modelName
-        userDefaults.set(modelName, forKey: "ollamaSelectedModel")
     }
 
     func loadLocalCLITemplate(_ template: LocalCLITemplate) {

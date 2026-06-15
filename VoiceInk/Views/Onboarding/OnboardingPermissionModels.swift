@@ -3,8 +3,6 @@ import SwiftUI
 enum OnboardingStage: String, CaseIterable {
     case permissions
     case microphone
-    case model
-    case api
     case experience
     case contextAwareness
     case trust
@@ -16,18 +14,14 @@ enum OnboardingStage: String, CaseIterable {
             return 1
         case .microphone:
             return 2
-        case .model:
-            return 3
-        case .api:
-            return 4
         case .experience:
-            return 5
+            return 3
         case .contextAwareness:
-            return 6
+            return 4
         case .trust:
-            return 7
+            return 5
         case .license:
-            return 8
+            return 6
         }
     }
 
@@ -37,10 +31,6 @@ enum OnboardingStage: String, CaseIterable {
             return "lock.shield"
         case .microphone:
             return "mic"
-        case .model:
-            return "arrow.down"
-        case .api:
-            return "checkmark.seal"
         case .experience:
             return "square.grid.2x2.fill"
         case .contextAwareness:
@@ -58,10 +48,6 @@ enum OnboardingStage: String, CaseIterable {
             return String(localized: "Allow Permissions")
         case .microphone:
             return String(localized: "Choose Microphone")
-        case .model:
-            return String(localized: "Download Transcription Model")
-        case .api:
-            return String(localized: "Verify API Key")
         case .experience:
             return String(localized: "Experience VoiceInk")
         case .contextAwareness:
@@ -79,10 +65,6 @@ enum OnboardingStage: String, CaseIterable {
             return String(localized: "Allow VoiceInk to work across all your apps.")
         case .microphone:
             return String(localized: "Pick the microphone VoiceInk should use for recordings.")
-        case .model:
-            return String(localized: "VoiceInk will download NVIDIA's Parakeet model to set up fast local transcription.")
-        case .api:
-            return String(localized: "VoiceInk uses LLMs to enhance transcripts and perform AI actions. Set up an API key before continuing.")
         case .experience:
             return String(localized: "Try a few short samples and see how VoiceInk works before you start.")
         case .contextAwareness:
@@ -95,7 +77,7 @@ enum OnboardingStage: String, CaseIterable {
     }
 
     static var baseStepCount: Int {
-        4
+        2
     }
 }
 

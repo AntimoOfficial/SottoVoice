@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum StarterModeFactory {
-    static let transcriptionModelName = "parakeet-tdt-0.6b-v3"
+    static let transcriptionModelName = "ggml-large-v3-turbo-q5_0"
 
     static func install(
         kinds: [StarterModeKind],

@@ -71,7 +71,6 @@ struct OnboardingExperienceStep: Identifiable {
     let shortcutBehavior: OnboardingShortcutBehavior
     let layout: OnboardingExperienceLayout
     let requiresTextChangeForCompletion: Bool
-    let requiresVerifiedAPIProvider: Bool
     let showsContextAwarenessAfterCompletion: Bool
     let systemImage: String
     let title: String
@@ -103,7 +102,6 @@ struct OnboardingExperienceStep: Identifiable {
         shortcutBehavior: OnboardingShortcutBehavior,
         layout: OnboardingExperienceLayout = .transform,
         requiresTextChangeForCompletion: Bool = true,
-        requiresVerifiedAPIProvider: Bool = true,
         showsContextAwarenessAfterCompletion: Bool = false,
         systemImage: String,
         title: String,
@@ -124,7 +122,6 @@ struct OnboardingExperienceStep: Identifiable {
         self.shortcutBehavior = shortcutBehavior
         self.layout = layout
         self.requiresTextChangeForCompletion = requiresTextChangeForCompletion
-        self.requiresVerifiedAPIProvider = requiresVerifiedAPIProvider
         self.showsContextAwarenessAfterCompletion = showsContextAwarenessAfterCompletion
         self.systemImage = systemImage
         self.title = title
@@ -159,7 +156,6 @@ enum OnboardingExperienceCatalog {
                 skipsIntroWhenConfigured: false,
                 clearsOnIntro: true
             ),
-            requiresVerifiedAPIProvider: false,
             systemImage: "text.cursor",
             title: "Try a Simple Dictation",
             subtitle: "Uses a local transcription model for ultra-fast dictation.",

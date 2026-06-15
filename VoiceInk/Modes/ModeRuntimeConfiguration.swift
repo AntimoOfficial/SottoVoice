@@ -16,8 +16,22 @@ struct TranscriptionRuntimeConfiguration {
     var requestContext: TranscriptionRequestContext {
         TranscriptionRequestContext(
             language: language,
-            prompt: UserDefaults.standard.string(forKey: "TranscriptionPrompt")
+            prompt: resolvedTranscriptionPrompt
         )
+    }
+
+    private var resolvedTranscriptionPrompt: String? {
+        let globalPrompt = UserDefaults.standard.string(forKey: "TranscriptionPrompt")
+        let basePrompt = mode?.transcriptionPrompt?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prompt = basePrompt?.isEmpty == false ? basePrompt : globalPrompt
+        let terminology = mode?.terminology.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? []
+
+        guard !terminology.isEmpty else { return prompt }
+
+        return [prompt, "Preferred terminology: \(terminology.joined(separator: ", "))"]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
     }
 }
 
@@ -60,6 +74,12 @@ struct OutputRuntimeConfiguration {
 
 @MainActor
 enum ModeRuntimeResolver {
+    static let cleanupProvider = AIProvider.embedded
+    static let cleanupOutputRules = [
+        "- Preserve code, commands, URLs, acronyms, and words already written in another language or script exactly.",
+        "- Output only the cleaned transcription. Do not add explanations, labels, or quotation marks."
+    ]
+
     static func transcriptionConfiguration(
         mode: ModeConfig? = nil,
         transcriptionModelManager: TranscriptionModelManager
@@ -105,12 +125,10 @@ enum ModeRuntimeResolver {
         let mode = mode ?? ModeManager.shared.currentEffectiveConfiguration
         let prompt = resolvedPrompt(
             promptId: mode?.selectedPrompt,
+            terminology: mode?.terminology ?? [],
             enhancementService: enhancementService
         )
-        let provider = resolvedProvider(
-            providerName: mode?.selectedAIProvider,
-            aiService: aiService
-        )
+        let provider = cleanupProvider
         let modelName = resolvedEnhancementModelName(
             provider: provider,
             configuredModelName: mode?.selectedAIModel,
@@ -153,27 +171,31 @@ enum ModeRuntimeResolver {
 
     private static func resolvedPrompt(
         promptId: String?,
+        terminology: [String],
         enhancementService: AIEnhancementService
     ) -> CustomPrompt? {
         guard let promptId,
-              let uuid = UUID(uuidString: promptId) else {
+              let uuid = UUID(uuidString: promptId),
+              let prompt = enhancementService.allPrompts.first(where: { $0.id == uuid }) else {
             return nil
         }
 
-        return enhancementService.allPrompts.first { $0.id == uuid }
-    }
-
-    private static func resolvedProvider(
-        providerName: String?,
-        aiService: AIService
-    ) -> AIProvider? {
-        if let providerName,
-           let provider = AIProvider(rawValue: providerName),
-           aiService.connectedProviders.contains(provider) {
-            return provider
+        var promptText = prompt.promptText
+        for rule in cleanupOutputRules where !promptText.contains(rule) {
+            promptText += "\n\(rule)"
         }
 
-        return aiService.connectedProviders.first
+        let terms = terminology.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if !terms.isEmpty {
+            promptText += "\n- Preferred terminology: \(terms.joined(separator: ", "))."
+        }
+
+        return CustomPrompt(
+            id: prompt.id,
+            title: prompt.title,
+            promptText: promptText,
+            useSystemInstructions: prompt.useSystemInstructions
+        )
     }
 
     private static func resolvedEnhancementModelName(

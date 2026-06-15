@@ -4,7 +4,7 @@ import OSLog
 enum ViewType: String, CaseIterable, Identifiable {
     case dashboard = "Dashboard"
     case modes = "Modes"
-    case models = "AI Models"
+    case models = "Models"
     case transcribeAudio = "Transcribe Audio"
     case history = "History"
     case audio = "Audio"

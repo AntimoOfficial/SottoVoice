@@ -3,8 +3,6 @@ import AppKit
 
 struct OnboardingView: View {
     @Binding var hasCompletedOnboardingV2: Bool
-    @EnvironmentObject var fluidAudioModelManager: FluidAudioModelManager
-    @EnvironmentObject var aiService: AIService
     @EnvironmentObject var enhancementService: AIEnhancementService
     @StateObject private var coordinator = OnboardingCoordinator()
     @State private var isShowingSkipOnboardingConfirmation = false
@@ -12,10 +10,6 @@ struct OnboardingView: View {
     let contentMaxWidth: CGFloat = 560
 
     var body: some View {
-        let isTranscriptionModelDownloaded = coordinator.isTranscriptionModelDownloaded(
-            using: fluidAudioModelManager
-        )
-
         ZStack(alignment: .bottomLeading) {
             OnboardingBackground()
 
@@ -25,6 +19,7 @@ struct OnboardingView: View {
                     OnboardingPermissionsScreen(
                         contentMaxWidth: contentMaxWidth,
                         isComplete: coordinator.requiredPermissionsGranted,
+                        isRechecking: coordinator.isRecheckingPermissions,
                         activePermission: coordinator.activePermission,
                         hasRequestedScreenRecording: coordinator.hasRequestedScreenRecording,
                         stepNumber: { coordinator.permissions.stepNumber(for: $0) },
@@ -36,7 +31,7 @@ struct OnboardingView: View {
                         onQuit: {
                             NSApplication.shared.terminate(nil)
                         },
-                        onRecheck: coordinator.permissions.refreshPermissionStatuses,
+                        onRecheck: coordinator.permissions.recheckPermissionStatuses,
                         onContinue: coordinator.flow.goToMicrophoneStep
                     )
                         .transition(.opacity)
@@ -44,58 +39,8 @@ struct OnboardingView: View {
                     OnboardingMicrophoneScreen(
                         contentMaxWidth: contentMaxWidth,
                         onBack: coordinator.flow.goToPermissionsStep,
-                        onContinue: coordinator.flow.goToModelStep
-                    )
-                        .transition(.opacity)
-                case .model:
-                    OnboardingModelScreen(
-                        contentMaxWidth: contentMaxWidth,
-                        model: coordinator.requiredTranscriptionModel,
-                        isDownloaded: isTranscriptionModelDownloaded,
-                        isDownloading: coordinator.requiredTranscriptionModel.map {
-                            fluidAudioModelManager.isFluidAudioModelDownloading($0)
-                        } ?? false,
-                        downloadStatus: coordinator.requiredTranscriptionModel.flatMap {
-                            fluidAudioModelManager.downloadStatus(for: $0)
-                        },
-                        onDownload: {
-                            coordinator.flow.downloadTranscriptionModel(
-                                $0,
-                                modelManager: fluidAudioModelManager
-                            )
-                        },
-                        onBack: coordinator.flow.goToMicrophoneStep,
-                        onContinue: {
-                            coordinator.flow.goToAPIStep(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
-                                aiService: aiService
-                            )
-                        }
-                    )
-                        .transition(.opacity)
-                case .api:
-                    OnboardingAPIScreen(
-                        aiService: aiService,
-                        contentMaxWidth: contentMaxWidth,
-                        providerOptions: coordinator.onboardingProviderOptions,
-                        selectedProvider: coordinator.selectedOnboardingProviderBinding(aiService: aiService),
-                        isSelectedProviderVerified: coordinator.isSelectedAPIProviderVerified,
-                        canContinue: coordinator.isReadyForExperience(
-                            isTranscriptionModelDownloaded: isTranscriptionModelDownloaded
-                        ),
-                        isShowingSkipWarning: $coordinator.isShowingSkipAPISetupWarning,
-                        onVerificationChanged: coordinator.flow.refreshAPIVerification,
-                        onBack: coordinator.flow.goBackToModelStep,
                         onContinue: {
                             coordinator.flow.goToExperienceStep(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
-                                enhancementService: enhancementService
-                            )
-                        },
-                        onRequestSkip: coordinator.flow.requestSkipAPISetup,
-                        onConfirmSkip: {
-                            coordinator.flow.skipAPISetupAndContinue(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
                                 enhancementService: enhancementService
                             )
                         }
@@ -109,9 +54,7 @@ struct OnboardingView: View {
                         hasShortcut: coordinator.hasExperienceModeShortcut,
                         text: coordinator.currentExperienceText,
                         isLastStep: coordinator.isLastExperienceStep,
-                        isReady: coordinator.isCurrentExperienceReady(
-                            isTranscriptionModelDownloaded: isTranscriptionModelDownloaded
-                        ),
+                        isReady: coordinator.isCurrentExperienceReady(),
                         isComplete: coordinator.isCurrentExperienceComplete,
                         onBackFromIntro: {
                             coordinator.flow.goToPreviousExperienceStep(enhancementService: enhancementService)
@@ -122,7 +65,6 @@ struct OnboardingView: View {
                         },
                         onAdvance: {
                             coordinator.flow.advanceExperienceStep(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
                                 enhancementService: enhancementService
                             )
                         },
@@ -152,14 +94,11 @@ struct OnboardingView: View {
                         contentMaxWidth: contentMaxWidth,
                         onBack: {
                             coordinator.flow.goToPreviousTrustStep(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
                                 enhancementService: enhancementService
                             )
                         },
                         onContinue: {
-                            coordinator.flow.goToLicenseStep(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded
-                            )
+                            coordinator.flow.goToLicenseStep()
                         }
                     )
                         .transition(.opacity)
@@ -167,25 +106,19 @@ struct OnboardingView: View {
                     OnboardingLicenseScreen(
                         licenseViewModel: coordinator.licenseViewModel,
                         onBack: {
-                            coordinator.flow.goToPreviousLicenseStep(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded
-                            )
+                            coordinator.flow.goToPreviousLicenseStep()
                         },
                         onPurchase: {
                             coordinator.licenseViewModel.openPurchaseLink()
                         },
                         onStartTrial: {
-                            coordinator.flow.startLicenseTrial(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded
-                            ) {
+                            coordinator.flow.startLicenseTrial {
                                 hasCompletedOnboardingV2 = true
                             }
                         },
                         onActivate: coordinator.flow.activateLicense,
                         onFinish: {
-                            coordinator.flow.completeOnboarding(
-                                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded
-                            ) {
+                            coordinator.flow.completeOnboarding {
                                 hasCompletedOnboardingV2 = true
                             }
                         }
@@ -225,12 +158,9 @@ struct OnboardingView: View {
             Text("It is recommended that you complete the onboarding.")
         }
         .onAppear {
-            coordinator.flow.ensureDefaultOnboardingProvider()
             coordinator.permissions.refreshPermissionStatuses()
-            coordinator.flow.refreshAPIVerification()
             coordinator.flow.refreshExperienceModeState(enhancementService: enhancementService)
             coordinator.flow.reconcileStage(
-                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
                 enhancementService: enhancementService
             )
         }
@@ -240,12 +170,8 @@ struct OnboardingView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             coordinator.permissions.refreshPermissionStatuses()
             coordinator.flow.reconcileStage(
-                isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
                 enhancementService: enhancementService
             )
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .aiProviderKeyChanged)) { _ in
-            coordinator.flow.refreshAPIVerification()
         }
         .onReceive(NotificationCenter.default.publisher(for: ShortcutStore.shortcutDidChange)) { notification in
             guard let action = notification.object as? ShortcutAction,

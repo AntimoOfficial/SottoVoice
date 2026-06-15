@@ -35,11 +35,10 @@ extension AIService {
                 temperature: 0.3,
                 timeout: timeout
             )
-        case .ollama:
-            result = try await enhanceWithOllama(
+        case .embedded:
+            result = try await enhanceWithEmbeddedLLM(
                 text: chatPrompt(from: messages),
                 systemPrompt: systemPrompt ?? "",
-                model: resolvedModel,
                 timeout: timeout
             )
         case .localCLI:

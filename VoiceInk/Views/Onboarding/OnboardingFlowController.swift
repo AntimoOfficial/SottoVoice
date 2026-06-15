@@ -17,49 +17,20 @@ final class OnboardingFlowController {
         coordinator.storedStage = OnboardingStage.microphone.rawValue
     }
 
-    func goToModelStep() {
+    func goToExperienceStep(enhancementService: AIEnhancementService) {
         guard coordinator.requiredPermissionsGranted,
               coordinator.hasSelectedOnboardingMicrophone else { return }
-        coordinator.storedStage = OnboardingStage.model.rawValue
-    }
-
-    func goToAPIStep(
-        isTranscriptionModelDownloaded: Bool,
-        aiService: AIService
-    ) {
-        guard coordinator.requiredPermissionsGranted,
-              coordinator.hasSelectedOnboardingMicrophone,
-              isTranscriptionModelDownloaded else { return }
-        ensureDefaultOnboardingProvider()
-        selectOnboardingProvider(coordinator.selectedOnboardingProvider, aiService: aiService)
-        coordinator.storedStage = OnboardingStage.api.rawValue
-    }
-
-    func goBackToModelStep() {
-        guard coordinator.requiredPermissionsGranted else {
-            goToPermissionsStep()
-            return
-        }
-
-        coordinator.storedStage = OnboardingStage.model.rawValue
-    }
-
-    func goToExperienceStep(
-        isTranscriptionModelDownloaded: Bool,
-        enhancementService: AIEnhancementService
-    ) {
-        guard coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else { return }
         coordinator.storedStage = OnboardingStage.experience.rawValue
         moveToExperienceStep(0, enhancementService: enhancementService)
     }
 
-    func goToLicenseStep(isTranscriptionModelDownloaded: Bool) {
-        guard coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else { return }
+    func goToLicenseStep() {
+        guard coordinator.isReadyForExperience() else { return }
         coordinator.storedStage = OnboardingStage.license.rawValue
     }
 
-    func goToContextAwarenessStep(isTranscriptionModelDownloaded: Bool) {
-        guard coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded),
+    func goToContextAwarenessStep() {
+        guard coordinator.isReadyForExperience(),
               coordinator.shouldShowContextAwarenessAfterCurrentExperience else {
             return
         }
@@ -68,25 +39,9 @@ final class OnboardingFlowController {
         coordinator.storedStage = OnboardingStage.contextAwareness.rawValue
     }
 
-    func goToTrustStep(isTranscriptionModelDownloaded: Bool) {
-        guard coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else { return }
+    func goToTrustStep() {
+        guard coordinator.isReadyForExperience() else { return }
         coordinator.storedStage = OnboardingStage.trust.rawValue
-    }
-
-    func requestSkipAPISetup() {
-        coordinator.isShowingSkipAPISetupWarning = true
-    }
-
-    func skipAPISetupAndContinue(
-        isTranscriptionModelDownloaded: Bool,
-        enhancementService: AIEnhancementService
-    ) {
-        coordinator.hasSkippedAPISetup = true
-        coordinator.isSelectedAPIProviderVerified = false
-        goToExperienceStep(
-            isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
-            enhancementService: enhancementService
-        )
     }
 
     func goToExperiencePracticePhase() {
@@ -125,7 +80,7 @@ final class OnboardingFlowController {
                 enhancementService: enhancementService
             )
         } else {
-            coordinator.storedStage = OnboardingStage.api.rawValue
+            coordinator.storedStage = OnboardingStage.microphone.rawValue
         }
     }
 
@@ -147,12 +102,9 @@ final class OnboardingFlowController {
         moveToExperienceStep(nextIndex, enhancementService: enhancementService)
     }
 
-    func goToPreviousTrustStep(
-        isTranscriptionModelDownloaded: Bool,
-        enhancementService: AIEnhancementService
-    ) {
-        guard coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else {
-            coordinator.storedStage = OnboardingStage.api.rawValue
+    func goToPreviousTrustStep(enhancementService: AIEnhancementService) {
+        guard coordinator.isReadyForExperience() else {
+            coordinator.storedStage = OnboardingStage.microphone.rawValue
             return
         }
 
@@ -165,27 +117,24 @@ final class OnboardingFlowController {
         refreshExperienceModeState(enhancementService: enhancementService)
     }
 
-    func goToPreviousLicenseStep(isTranscriptionModelDownloaded: Bool) {
-        guard coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else {
-            coordinator.storedStage = OnboardingStage.api.rawValue
+    func goToPreviousLicenseStep() {
+        guard coordinator.isReadyForExperience() else {
+            coordinator.storedStage = OnboardingStage.microphone.rawValue
             return
         }
 
         coordinator.storedStage = OnboardingStage.trust.rawValue
     }
 
-    func advanceExperienceStep(
-        isTranscriptionModelDownloaded: Bool,
-        enhancementService: AIEnhancementService
-    ) {
-        guard coordinator.isCurrentExperienceReady(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else {
+    func advanceExperienceStep(enhancementService: AIEnhancementService) {
+        guard coordinator.isCurrentExperienceReady() else {
             return
         }
 
         if coordinator.shouldShowContextAwarenessAfterCurrentExperience {
-            goToContextAwarenessStep(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded)
+            goToContextAwarenessStep()
         } else if coordinator.isLastExperienceStep {
-            goToTrustStep(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded)
+            goToTrustStep()
         } else {
             moveToExperienceStep(
                 coordinator.normalizedExperienceStepIndex + 1,
@@ -194,15 +143,9 @@ final class OnboardingFlowController {
         }
     }
 
-    func startLicenseTrial(
-        isTranscriptionModelDownloaded: Bool,
-        onComplete: () -> Void
-    ) {
+    func startLicenseTrial(onComplete: () -> Void) {
         coordinator.licenseViewModel.startTrial()
-        completeOnboarding(
-            isTranscriptionModelDownloaded: isTranscriptionModelDownloaded,
-            onComplete: onComplete
-        )
+        completeOnboarding(onComplete: onComplete)
     }
 
     func activateLicense() {
@@ -211,71 +154,38 @@ final class OnboardingFlowController {
         }
     }
 
-    func reconcileStage(
-        isTranscriptionModelDownloaded: Bool,
-        enhancementService: AIEnhancementService
-    ) {
+    func reconcileStage(enhancementService: AIEnhancementService) {
         if coordinator.stage == .microphone && !coordinator.requiredPermissionsGranted {
             goToPermissionsStep()
-        }
-
-        if coordinator.stage == .model &&
-            (!coordinator.requiredPermissionsGranted || !coordinator.hasSelectedOnboardingMicrophone) {
-            goToFirstIncompleteSetupStep(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded)
-        }
-
-        if coordinator.stage == .api &&
-            (!coordinator.requiredPermissionsGranted ||
-             !coordinator.hasSelectedOnboardingMicrophone ||
-             !isTranscriptionModelDownloaded) {
-            goToFirstIncompleteSetupStep(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded)
         }
 
         if (coordinator.stage == .experience ||
             coordinator.stage == .contextAwareness ||
             coordinator.stage == .trust ||
             coordinator.stage == .license) &&
-            !coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) {
-            goToFirstIncompleteSetupStep(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded)
+            !coordinator.isReadyForExperience() {
+            goToFirstIncompleteSetupStep()
         }
 
         if coordinator.stage == .experience &&
-            coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) &&
+            coordinator.isReadyForExperience() &&
             !coordinator.isExperienceModeInstalled {
             installCurrentExperienceMode(enhancementService: enhancementService)
         }
 
         if coordinator.stage == .contextAwareness &&
-            coordinator.isReadyForExperience(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) {
+            coordinator.isReadyForExperience() {
             activateCleanTranscriptionMode()
         }
     }
 
-    func goToFirstIncompleteSetupStep(isTranscriptionModelDownloaded: Bool) {
+    func goToFirstIncompleteSetupStep() {
         if !coordinator.requiredPermissionsGranted {
             coordinator.storedStage = OnboardingStage.permissions.rawValue
         } else if !coordinator.hasSelectedOnboardingMicrophone {
             coordinator.storedStage = OnboardingStage.microphone.rawValue
-        } else if !isTranscriptionModelDownloaded {
-            coordinator.storedStage = OnboardingStage.model.rawValue
         } else {
-            coordinator.storedStage = OnboardingStage.api.rawValue
-        }
-    }
-
-    func downloadTranscriptionModel(
-        _ model: FluidAudioModel,
-        modelManager: FluidAudioModelManager
-    ) {
-        guard coordinator.requiredPermissionsGranted,
-              coordinator.hasSelectedOnboardingMicrophone,
-              !modelManager.isFluidAudioModelDownloaded(model),
-              !modelManager.isFluidAudioModelDownloading(model) else {
-            return
-        }
-
-        Task {
-            await modelManager.downloadFluidAudioModel(model)
+            coordinator.storedStage = OnboardingStage.experience.rawValue
         }
     }
 
@@ -298,12 +208,9 @@ final class OnboardingFlowController {
         refreshExperienceModeState(enhancementService: enhancementService)
     }
 
-    func completeOnboarding(
-        isTranscriptionModelDownloaded: Bool,
-        onComplete: () -> Void
-    ) {
+    func completeOnboarding(onComplete: () -> Void) {
         guard coordinator.stage == .license ||
-                coordinator.isCurrentExperienceReady(isTranscriptionModelDownloaded: isTranscriptionModelDownloaded) else {
+                coordinator.isCurrentExperienceReady() else {
             return
         }
 
@@ -319,41 +226,6 @@ final class OnboardingFlowController {
             coordinator.defaults.removeObject(forKey: $0)
         }
         onComplete()
-    }
-
-    func refreshAPIVerification() {
-        coordinator.isSelectedAPIProviderVerified = APIKeyManager.shared.hasAPIKey(
-            forProvider: coordinator.selectedOnboardingProvider.rawValue
-        )
-
-        if coordinator.isSelectedAPIProviderVerified {
-            coordinator.hasSkippedAPISetup = false
-        }
-    }
-
-    func ensureDefaultOnboardingProvider() {
-        if let storedProvider = AIProvider(rawValue: coordinator.storedOnboardingAIProvider),
-           coordinator.onboardingProviderOptions.contains(storedProvider) {
-            return
-        }
-
-        let defaultProvider: AIProvider = coordinator.onboardingProviderOptions.contains(.groq)
-            ? .groq
-            : coordinator.onboardingProviderOptions.first ?? .groq
-        coordinator.storedOnboardingAIProvider = defaultProvider.rawValue
-    }
-
-    func selectOnboardingProvider(_ provider: AIProvider, aiService: AIService) {
-        guard coordinator.onboardingProviderOptions.contains(provider) else { return }
-
-        coordinator.storedOnboardingAIProvider = provider.rawValue
-
-        if APIKeyManager.shared.hasAPIKey(forProvider: provider.rawValue) {
-            aiService.selectedProvider = provider
-            aiService.selectModel(provider.defaultModel, for: provider)
-        }
-
-        refreshAPIVerification()
     }
 
     func installExperienceMode(
@@ -382,8 +254,8 @@ final class OnboardingFlowController {
 
         StarterModeFactory.install(
             kinds: installedKinds,
-            provider: coordinator.selectedOnboardingProvider,
-            modelName: coordinator.selectedOnboardingProvider.defaultModel
+            provider: .embedded,
+            modelName: EmbeddedLLMService.modelName
         )
 
         removeModeShortcutStorageForPrimaryRecordingSteps(installedSteps)

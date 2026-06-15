@@ -1,139 +1,145 @@
-# Building VoiceInk
+# 构建 SottoVoice
 
-This guide provides detailed instructions for building VoiceInk from source.
+本文描述当前仓库的真实构建流程。上游 VoiceInk 曾使用 `~/VoiceInk-Dependencies`，本项目已经改为仓库内依赖目录，不再读取该路径。
 
-## Prerequisites
+## 环境要求
 
-Before you begin, ensure you have:
-- macOS 14.4 or later
-- Xcode (latest version recommended)
-- Swift (latest version recommended)
-- Git (for cloning repositories)
+- macOS 14.4 或更高版本
+- Apple Silicon Mac
+- 完整版 Xcode
+- Xcode Command Line Tools
+- Git
+- CMake
+- curl
 
-## Quick Start with Makefile (Recommended)
-
-The easiest way to build VoiceInk is using the included Makefile, which automates the entire build process including building and linking the whisper framework.
-
-### Simple Build Commands
+检查基础工具：
 
 ```bash
-# Clone the repository
-git clone https://github.com/Beingpax/VoiceInk.git
-cd VoiceInk
-
-# Build everything (recommended for first-time setup)
-make all
-
-# Or for development (build and run)
-make dev
+make check
 ```
 
-### Available Makefile Commands
+Debug 构建不需要 Apple Developer 账户或额外钥匙串。共享 scheme 会在构建结束后写入基于 Bundle ID 的显式 designated requirement，使 macOS TCC 能够识别连续构建，同时保留 LLDB 所需的调试 entitlement。
 
-- `make check` or `make healthcheck` - Verify all required tools are installed
-- `make whisper` - Clone and build whisper.cpp XCFramework automatically
-- `make setup` - Prepare the whisper framework for linking
-- `make build` - Build the VoiceInk Xcode project
-- `make local` - Build for local use (no Apple Developer certificate needed)
-- `make run` - Launch the built VoiceInk app
-- `make dev` - Build and run (ideal for development workflow)
-- `make all` - Complete build process (default)
-- `make clean` - Remove build artifacts and dependencies
-- `make help` - Show all available commands
+## 统一构建入口
 
-### How the Makefile Helps
-
-The Makefile automatically:
-1. **Manages Dependencies**: Creates a dedicated `~/VoiceInk-Dependencies` directory for all external frameworks
-2. **Builds Whisper Framework**: Clones whisper.cpp and builds the XCFramework with the correct configuration
-3. **Handles Framework Linking**: Sets up the whisper.xcframework in the proper location for Xcode to find
-4. **Verifies Prerequisites**: Checks that git, xcodebuild, and swift are installed before building
-5. **Streamlines Development**: Provides convenient shortcuts for common development tasks
-
-This approach ensures consistent builds across different machines and eliminates manual framework setup errors.
-
----
-
-## Building for Local Use (No Apple Developer Certificate)
-
-If you don't have an Apple Developer certificate, use `make local`:
+日常开发、安装本地推理运行时和启动应用统一使用：
 
 ```bash
-git clone https://github.com/Beingpax/VoiceInk.git
-cd VoiceInk
-make local
-open ~/Downloads/VoiceInk.app
+./script/build_and_run.sh
 ```
 
-This builds VoiceInk with ad-hoc signing using a separate build configuration (`LocalBuild.xcconfig`) that requires no Apple Developer account.
+脚本按顺序执行：
 
-### How It Works
+1. 终止正在运行的 `VoiceInk` 进程。
+2. 在 `.dependencies` 中准备固定版本的 `whisper.cpp` 与 `llama.cpp`。
+3. 使用 `xcodebuild` 编译 Debug 版本。
+4. 将 `llama-server` 装配到应用资源目录并签名。
+5. 启动刚构建的应用。
 
-The `make local` command uses:
-- `LocalBuild.xcconfig` to override signing and entitlements settings
-- `VoiceInk.local.entitlements` (stripped-down, no CloudKit/keychain groups)
-- `LOCAL_BUILD` Swift compilation flag for conditional code paths
+构建并确认进程成功启动：
 
-Your normal `make all` / `make build` commands are completely unaffected.
-
----
-
-## Manual Build Process (Alternative)
-
-If you prefer to build manually or need more control over the build process, follow these steps:
-
-### Building whisper.cpp Framework
-
-1. Clone and build whisper.cpp:
 ```bash
-git clone https://github.com/ggerganov/whisper.cpp.git
-cd whisper.cpp
-./build-xcframework.sh
+./script/build_and_run.sh --verify
 ```
-This will create the XCFramework at `build-apple/whisper.xcframework`.
 
-### Building VoiceInk
+其他诊断入口：
 
-1. Clone the VoiceInk repository:
 ```bash
-git clone https://github.com/Beingpax/VoiceInk.git
-cd VoiceInk
+./script/build_and_run.sh --debug
+./script/build_and_run.sh --logs
+./script/build_and_run.sh --telemetry
 ```
 
-2. Add the whisper.xcframework to your project:
-   - Drag and drop `../whisper.cpp/build-apple/whisper.xcframework` into the project navigator, or
-   - Add it manually in the "Frameworks, Libraries, and Embedded Content" section of project settings
+Codex 桌面端的 `Run` 动作由 `.codex/environments/environment.toml` 指向同一脚本。
 
-3. Build and Run
-   - Build the project using Cmd+B or Product > Build
-   - Run the project using Cmd+R or Product > Run
+## 在 Xcode 中构建
 
-## Development Setup
+打开 `VoiceInk.xcodeproj`，选择共享的 `VoiceInk` scheme 与 `My Mac`，即可使用 Command 加 B 构建或 Command 加 R 运行。Xcode 先完成正常 Debug 构建，scheme 的 `Apply Stable Local Signature` 后置动作再写入稳定 designated requirement。
 
-1. **Xcode Configuration**
-   - Ensure you have the latest Xcode version
-   - Install any required Xcode Command Line Tools
+Xcode target 内包含两个构建阶段：
 
-2. **Dependencies**
-   - The project uses [whisper.cpp](https://github.com/ggerganov/whisper.cpp) for transcription
-   - Ensure the whisper.xcframework is properly linked in your Xcode project
-   - Test the whisper.cpp installation independently before proceeding
+1. `Prepare Local Inference Dependencies` 调用 `make setup`。
+2. `Embed Local LLM Runtime` 将 `llama-server` 放入应用资源并签名。
 
-3. **Building for Development**
-   - Use the Debug configuration for development
-   - Enable relevant debugging options in Xcode
+因此 Xcode 直接构建与 `script/build_and_run.sh` 使用同一套仓库内依赖和稳定签名。Release 配置仍保留上游正式签名设置，用于将来独立处理分发。
 
-4. **Testing**
-   - Run the test suite before making changes
-   - Ensure all tests pass after your modifications
+## 测试
 
-## Troubleshooting
+```bash
+./script/test.sh
+```
 
-If you encounter any build issues:
-1. Clean the build folder (Cmd+Shift+K)
-2. Clean the build cache (Cmd+Shift+K twice)
-3. Check Xcode and macOS versions
-4. Verify all dependencies are properly installed
-5. Make sure whisper.xcframework is properly built and linked
+测试脚本复用同一套本地依赖，在 macOS arm64 目标上运行 `VoiceInkTests`。
 
-For more help, please check the [issues](https://github.com/Beingpax/VoiceInk/issues) section or create a new issue. 
+## 构建产物
+
+| 内容 | 路径 |
+| --- | --- |
+| Whisper 源码与 XCFramework | `.dependencies/whisper.cpp` |
+| llama.cpp 源码与构建目录 | `.dependencies/llama.cpp` |
+| Xcode Derived Data | `.local-build` |
+| Debug 应用 | `.local-build/Build/Products/Debug/VoiceInk.app` |
+| Whisper 模型 | `~/Library/Application Support/com.prakashjoshipax.VoiceInk/WhisperModels` |
+| Qwen 模型与本地服务日志 | `~/Library/Application Support/com.prakashjoshipax.VoiceInk/LocalLLM` |
+| 录音文件 | `~/Library/Application Support/com.prakashjoshipax.VoiceInk/Recordings` |
+
+当前应用名和 bundle identifier 仍沿用上游 VoiceInk。
+
+## 依赖如何准备
+
+`Makefile` 将原生推理依赖固定在已验证提交：
+
+- `whisper.cpp`：构建为 `whisper.xcframework`
+- `llama.cpp`：构建为静态 `llama-server`
+
+普通构建准备 Whisper 与 `llama-server`。本地服务关闭 Web UI、curl 和 OpenSSL，不要求 Ollama、Homebrew 模型服务或其他常驻守护进程。Swift Package 依赖由 Xcode 解析。
+
+Qwen 权重由 `script/install_local_model.sh` 管理。脚本先校验现有文件；若没有可用模型，则下载官方 GGUF 并验证 SHA-256。
+
+## 清理
+
+删除仓库内原生依赖：
+
+```bash
+make clean
+```
+
+删除本地 Xcode 构建产物：
+
+```bash
+rm -rf .local-build
+```
+
+上游遗留的空目录 `~/VoiceInk-Dependencies` 已不被当前代码、脚本或 Xcode 工程引用，可以安全删除：
+
+```bash
+rmdir ~/VoiceInk-Dependencies
+```
+
+用户所写的 `~/VoiceInk-Depedencies` 在当前机器上并不存在；实际存在的是上述正确拼写目录。
+
+## 常见问题
+
+### 首次构建较慢
+
+首次运行需要拉取并编译 `whisper.cpp` 与 `llama.cpp`，同时解析 Swift Package。后续构建会复用 `.dependencies` 与 `.local-build`。Qwen 已安装且校验通过时不会重复下载。
+
+### 模型整理不可用
+
+默认整理使用本地 Qwen。检查 `LocalLLM/qwen3-0.6b.gguf` 与应用包内 `Contents/Resources/LocalLLM/llama-server`。整理失败不会阻断听写，流水线会回退到 Whisper 原文。
+
+### 无法录音或粘贴
+
+录音需要麦克风权限；全局快捷键和模拟粘贴需要辅助功能权限。权限由 macOS TCC 管理，必须在系统设置中授予。
+
+若曾使用普通 ad-hoc 签名构建，系统设置可能保留一个只匹配旧构建哈希的 `VoiceInk.app` 条目，表现为开关已经打开但 `AXIsProcessTrusted()` 仍返回未授权。使用当前 scheme 重新构建后，执行一次：
+
+```bash
+tccutil reset Accessibility com.prakashjoshipax.VoiceInk
+```
+
+重新启动应用并再次授予辅助功能权限。此后普通 Debug 重编译不会再改变应用的 designated requirement。
+
+### 需要理解构建之外的代码
+
+先阅读 [理解 SottoVoice 教程](docs/UNDERSTANDING_SOTTOVOICE.md)，再将 [代码结构与技术栈](docs/CODEBASE_GUIDE.md) 作为查阅索引。

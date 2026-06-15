@@ -186,8 +186,9 @@ class TranscriptionPipeline {
                         finalText = enhancedText
                     } catch {
                         let errorDescription = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                        transcription.enhancedText = String(format: String(localized: "Enhancement failed: %@"), errorDescription)
+                        transcription.enhancedText = nil
                         responseError = errorDescription
+                        logger.error("Enhancement failed; preserving raw transcription: \(errorDescription, privacy: .public)")
                         let shortReason = String(errorDescription.prefix(80))
                         await MainActor.run {
                             NotificationManager.shared.showNotification(

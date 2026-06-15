@@ -80,6 +80,8 @@ struct OnboardingBottomBar: View {
     let primaryTitle: String
     let isPrimaryEnabled: Bool
     var placement: OnboardingBottomBarPlacement = .split
+    var isLeadingEnabled = true
+    var showsLeadingProgress = false
     let onLeading: (() -> Void)?
     let onPrimary: () -> Void
 
@@ -111,13 +113,22 @@ struct OnboardingBottomBar: View {
     private var leadingSlot: some View {
         if let leadingTitle, let onLeading {
             Button(action: onLeading) {
-                Text(LocalizedStringKey(leadingTitle))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(AppTheme.Action.secondaryForeground)
-                    .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
-                    .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.control))
+                HStack(spacing: 8) {
+                    if showsLeadingProgress {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+
+                    Text(LocalizedStringKey(leadingTitle))
+                        .font(.system(size: 14, weight: .medium))
+                }
+                .foregroundColor(AppTheme.Action.secondaryForeground)
+                .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
+                .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.control))
             }
             .buttonStyle(.plain)
+            .disabled(!isLeadingEnabled)
+            .opacity(isLeadingEnabled ? 1 : 0.72)
         } else {
             AppTheme.Surface.clear
                 .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
