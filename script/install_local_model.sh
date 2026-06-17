@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODEL_DIR="$HOME/Library/Application Support/com.prakashjoshipax.VoiceInk/LocalLLM"
+MODEL_DIR="$HOME/Library/Application Support/com.sottovoice.SottoVoice/LocalLLM"
 MODEL_PATH="$MODEL_DIR/qwen3-0.6b.gguf"
 LEGACY_MODEL="$HOME/.ollama/models/blobs/sha256-7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa"
 LEGACY_SHA256="7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa"

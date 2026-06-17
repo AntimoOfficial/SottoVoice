@@ -7,7 +7,7 @@ import AppIntents
 import FluidAudio
 
 @main
-struct VoiceInkApp: App {
+struct SottoVoiceApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     let container: ModelContainer
 
@@ -24,6 +24,7 @@ struct VoiceInkApp: App {
     @StateObject private var activeWindowService = ActiveWindowService.shared
     @AppStorage("hasCompletedOnboardingV2") private var hasCompletedOnboardingV2 = false
     @AppStorage("enableAnnouncements") private var enableAnnouncements = true
+    @AppStorage(AppLanguage.storageKey) private var appLanguageRawValue = AppLanguage.system.rawValue
     @State private var showMenuBarIcon = true
     @State private var didShowAccessibilityReminder = false
 
@@ -40,10 +41,12 @@ struct VoiceInkApp: App {
         // Disable HTTP response caching — prevents API responses from being stored in Cache.db
         URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0)
 
+        AppLanguage.applyStoredLanguagePreference()
         AppDefaults.registerDefaults()
         OnboardingV2Migration.prepareIfNeeded()
+        SottoVoiceAppIdentity.migrateLegacyApplicationSupportIfNeeded()
 
-        let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "Initialization")
+        let logger = Logger(subsystem: SottoVoiceAppIdentity.loggerSubsystem, category: "Initialization")
         // Keep existing model order stable; append new models after synced entities.
         let schema = Schema([
             Transcription.self,
@@ -65,7 +68,7 @@ struct VoiceInkApp: App {
                 DispatchQueue.main.async {
                     let alert = NSAlert()
                     alert.messageText = String(localized: "Storage Warning")
-                    alert.informativeText = String(localized: "VoiceInk couldn't access its storage location. Your transcriptions will not be saved between sessions.")
+                    alert.informativeText = String(localized: "SottoVoice couldn't access its storage location. Your transcriptions will not be saved between sessions.")
                     alert.alertStyle = .warning
                     alert.addButton(withTitle: String(localized: "OK"))
                     alert.runModal()
@@ -74,7 +77,7 @@ struct VoiceInkApp: App {
                 let persistentDetail = Self.fullErrorDescription(persistentError)
                 let memoryDetail = Self.fullErrorDescription(memoryError)
                 logger.critical("❌ All ModelContainer init attempts failed.\nPersistent:\n\(persistentDetail, privacy: .public)\nIn-memory:\n\(memoryDetail, privacy: .public)")
-                fatalError("VoiceInk failed to initialize storage.\nPersistent:\n\(persistentDetail)\nIn-memory:\n\(memoryDetail)")
+                fatalError("SottoVoice failed to initialize storage.\nPersistent:\n\(persistentDetail)\nIn-memory:\n\(memoryDetail)")
             }
         }
 
@@ -97,8 +100,7 @@ struct VoiceInkApp: App {
         SottoVoiceDefaults.installIfNeeded(enhancementService: enhancementService)
 
         // 1. Create modelsDirectory URL
-        let appSupportDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
+        let appSupportDirectory = SottoVoiceAppIdentity.applicationSupportDirectory
         let modelsDirectory = appSupportDirectory.appendingPathComponent("WhisperModels")
 
         // 2. Create model managers
@@ -200,8 +202,7 @@ struct VoiceInkApp: App {
     }
 
     private static func createPersistentContainer(schema: Schema, logger: Logger) throws -> ModelContainer {
-        let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
+        let appSupportURL = SottoVoiceAppIdentity.applicationSupportDirectory
 
         try? FileManager.default.createDirectory(at: appSupportURL, withIntermediateDirectories: true)
 
@@ -221,7 +222,7 @@ struct VoiceInkApp: App {
         #if LOCAL_BUILD
         let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .none
         #else
-        let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .private("iCloud.com.prakashjoshipax.VoiceInk")
+        let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .private("iCloud.com.sottovoice.SottoVoice")
         #endif
         let dictionaryConfig = ModelConfiguration(
             "dictionary",
@@ -294,7 +295,7 @@ struct VoiceInkApp: App {
 
                             // Process any pending open-file request now that the main ContentView is ready.
                             if let pendingURL = appDelegate.pendingOpenFileURL {
-                                NotificationCenter.default.post(name: .navigateToDestination, object: nil, userInfo: ["destination": "Transcribe Audio"])
+                                NotificationCenter.default.post(name: .navigateToDestination, object: nil, userInfo: ["destination": ViewType.transcribeAudio.rawValue])
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                     NotificationCenter.default.post(name: .openFileForTranscription, object: nil, userInfo: ["url": pendingURL])
                                 }
@@ -323,13 +324,25 @@ struct VoiceInkApp: App {
                         })
                 }
             }
-            .confettiCelebrationPresenter()
         }
+        .environment(\.locale, selectedLocale)
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 950, height: 730)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) { }
+
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") {
+                    WindowManager.shared.showMainWindow()
+                    NotificationCenter.default.post(
+                        name: .navigateToDestination,
+                        object: nil,
+                        userInfo: ["destination": ViewType.settings.rawValue]
+                    )
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
 
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesView(updaterViewModel: updaterViewModel)
@@ -348,6 +361,7 @@ struct VoiceInkApp: App {
                 .environmentObject(updaterViewModel)
                 .environmentObject(aiService)
                 .environmentObject(enhancementService)
+                .environment(\.locale, selectedLocale)
         } label: {
             let image: NSImage = {
                 let ratio = $0.size.height / $0.size.width
@@ -367,6 +381,10 @@ struct VoiceInkApp: App {
             }
         }
         #endif
+    }
+
+    private var selectedLocale: Locale {
+        AppLanguage(rawValue: appLanguageRawValue)?.locale ?? Locale.current
     }
 
     private func showAccessibilityReminderIfNeeded() {

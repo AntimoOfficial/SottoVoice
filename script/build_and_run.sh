@@ -2,8 +2,8 @@
 set -euo pipefail
 
 MODE="${1:-run}"
-APP_NAME="VoiceInk"
-BUNDLE_ID="com.prakashjoshipax.voiceink"
+APP_NAME="SottoVoice"
+BUNDLE_ID="com.sottovoice.SottoVoice"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DERIVED_DATA="$ROOT_DIR/.local-build"
@@ -40,8 +40,8 @@ stop_running_app
 make setup
 
 xcodebuild \
-  -project VoiceInk.xcodeproj \
-  -scheme VoiceInk \
+  -project SottoVoice.xcodeproj \
+  -scheme SottoVoice \
   -configuration Debug \
   -derivedDataPath "$DERIVED_DATA" \
   -packageAuthorizationProvider netrc \

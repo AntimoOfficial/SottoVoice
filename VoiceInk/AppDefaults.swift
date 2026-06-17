@@ -26,7 +26,7 @@ enum AppDefaults {
             "IsVADEnabled": true,
             "RemovePunctuation": false,
             "LowercaseTranscription": false,
-            "SelectedLanguage": "en",
+            "SelectedLanguage": "zh",
             "AppendTrailingSpace": true,
             "RecorderType": "mini",
 
@@ -60,6 +60,13 @@ enum AppDefaults {
             defaults.set(AIProvider.embedded.rawValue, forKey: "selectedAIProvider")
             defaults.set(EmbeddedLLMService.modelName, forKey: "SottoVoiceLocalSelectedModel")
             defaults.set(true, forKey: migrationKey)
+        }
+
+        if let currentModel = defaults.string(forKey: "CurrentTranscriptionModel") {
+            defaults.set(
+                SottoVoiceDefaults.normalizedTranscriptionModelName(currentModel),
+                forKey: "CurrentTranscriptionModel"
+            )
         }
 
         PunctuationCleanupMode.migrateLegacyUserDefaultIfNeeded()

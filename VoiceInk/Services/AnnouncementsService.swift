@@ -9,8 +9,8 @@ final class AnnouncementsService {
 
     // MARK: - Configuration
 
-    // Hosted via GitHub Pages for this repo
-    private let announcementsURL = URL(string: "https://beingpax.github.io/VoiceInk/announcements.json")!
+    // SottoVoice does not currently publish a remote announcements feed.
+    private let announcementsURL: URL? = nil
 
     // Fetch every 4 hours
     private let refreshInterval: TimeInterval = 4 * 60 * 60
@@ -40,6 +40,7 @@ final class AnnouncementsService {
     // MARK: - Core Logic
 
     private func fetchAndMaybeShow() {
+        guard let announcementsURL else { return }
         let request = URLRequest(url: announcementsURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         let task = URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self else { return }
@@ -102,5 +103,4 @@ private struct RemoteAnnouncement: Decodable {
     }
 
 }
-
 

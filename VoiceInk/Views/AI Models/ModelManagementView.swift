@@ -144,28 +144,6 @@ struct ModelManagementView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var importLocalModelButton: some View {
-        HStack(spacing: 8) {
-            Button(action: { presentImportPanel() }) {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.and.arrow.down")
-                    Text("Import Local Model…")
-                        .font(.system(size: 12, weight: .semibold))
-                }
-                .frame(maxWidth: .infinity)
-                .padding(16)
-                .background(AppMaterialCardBackground(cornerRadius: 10))
-            }
-            .buttonStyle(.plain)
-
-            InfoTip(
-                "Add a custom fine-tuned whisper model to use with VoiceInk. Select the downloaded .bin file.",
-                learnMoreURL: "https://tryvoiceink.com/docs/custom-local-whisper-models"
-            )
-            .help("Read more about custom local models")
-        }
-    }
-
     private var intelMacWarningBanner: some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -184,9 +162,34 @@ struct ModelManagementView: View {
         .cornerRadius(8)
     }
 
+    private var importLocalModelButton: some View {
+        HStack(spacing: 8) {
+            Button(action: { presentImportPanel() }) {
+                HStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.down")
+                    Text("Import Local Model…")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(AppMaterialCardBackground(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+
+            InfoTip(
+                "Add a custom fine-tuned Whisper model to use with SottoVoice. Select a downloaded .bin file."
+            )
+            .help("Read more about custom local models")
+        }
+    }
+
     private var localModels: [any TranscriptionModel] {
         transcriptionModelManager.allAvailableModels.filter {
-            $0.provider == .whisper && transcriptionModelManager.isAvailableOnCurrentOS($0)
+            $0.provider == .whisper &&
+            (SottoVoiceDefaults.visibleLocalTranscriptionModelNames.contains($0.name) ||
+             $0 is ImportedWhisperModel) &&
+            !SottoVoiceDefaults.hiddenLegacyLocalTranscriptionModelNames.contains($0.name) &&
+            transcriptionModelManager.isAvailableOnCurrentOS($0)
         }
     }
 

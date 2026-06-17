@@ -9,24 +9,17 @@ struct HelpAndResourcesSection: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 resourceLink(
-                    icon: "sparkles",
-                    title: "Recommended Models",
-                    color: AppTheme.Sidebar.models,
-                    url: "https://tryvoiceink.com/recommended-models"
-                )
-
-                resourceLink(
-                    icon: "video.fill",
-                    title: "YouTube Videos & Guides",
-                    color: AppTheme.Sidebar.dashboard,
-                    url: "https://www.youtube.com/@tryvoiceink/videos"
-                )
-
-                resourceLink(
                     icon: "book.fill",
-                    title: "Documentation",
-                    color: AppTheme.Sidebar.dictionary,
-                    url: "https://tryvoiceink.com/docs"
+                    title: "SottoVoice Docs",
+                    color: AppTheme.Sidebar.models,
+                    url: "https://github.com/Beingpax/VoiceInk"
+                )
+
+                resourceLink(
+                    icon: "arrow.triangle.branch",
+                    title: "Upstream VoiceInk",
+                    color: AppTheme.Sidebar.dashboard,
+                    url: "https://github.com/Beingpax/VoiceInk"
                 )
                 
                 resourceLink(

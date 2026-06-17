@@ -6,8 +6,8 @@ class HistoryWindowController: NSObject, NSWindowDelegate {
     static let shared = HistoryWindowController()
 
     private var historyWindow: NSWindow?
-    private let windowIdentifier = NSUserInterfaceItemIdentifier("com.prakashjoshipax.voiceink.historyWindow")
-    private let windowAutosaveName = NSWindow.FrameAutosaveName("VoiceInkHistoryWindowFrame")
+    private let windowIdentifier = NSUserInterfaceItemIdentifier("com.sottovoice.SottoVoice.historyWindow")
+    private let windowAutosaveName = NSWindow.FrameAutosaveName("SottoVoiceHistoryWindowFrame")
 
     private override init() {
         super.init()

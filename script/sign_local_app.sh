@@ -13,7 +13,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_PATH="${1:-}"
 
 if [[ -z "$APP_PATH" ]]; then
-  echo "usage: $0 /path/to/VoiceInk.app" >&2
+  echo "usage: $0 /path/to/SottoVoice.app" >&2
   exit 2
 fi
 

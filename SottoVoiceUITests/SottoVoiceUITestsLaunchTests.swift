@@ -1,13 +1,13 @@
 //
-//  VoiceInkUITestsLaunchTests.swift
-//  VoiceInkUITests
+//  SottoVoiceUITestsLaunchTests.swift
+//  SottoVoiceUITests
 //
 //  Created by Prakash Joshi on 15/10/2024.
 //
 
 import XCTest
 
-final class VoiceInkUITestsLaunchTests: XCTestCase {
+final class SottoVoiceUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

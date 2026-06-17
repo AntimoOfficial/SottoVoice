@@ -4,9 +4,20 @@ import Foundation
 
 @MainActor
 enum SottoVoiceDefaults {
-    static let transcriptionModelName = "ggml-large-v3-turbo-q5_0"
+    nonisolated static let transcriptionModelName = "ggml-large-v3-turbo-q5_0"
+    nonisolated static let visibleLocalTranscriptionModelNames: Set<String> = [transcriptionModelName]
+    nonisolated static let hiddenLegacyLocalTranscriptionModelNames: Set<String> = [
+        "ggml-large-v3-turbo",
+        "ggml-large-v3",
+        "ggml-large-v2",
+        "ggml-base",
+        "ggml-base.en",
+        "ggml-tiny",
+        "ggml-tiny.en"
+    ]
     static let cleanupProvider = AIProvider.embedded
     static let cleanupModelName = EmbeddedLLMService.modelName
+    private static let legacyStarterDictationModeID = uuid("10000000-0000-0000-0000-000000000001")
 
     struct LanguageDefinition {
         let modeID: UUID
@@ -170,9 +181,13 @@ enum SottoVoiceDefaults {
         let defaults = UserDefaults.standard
         let migrationKey = "SottoVoiceLanguageModesLocalQwenDefaultApplied"
         let shouldMigrateProvider = !defaults.bool(forKey: migrationKey)
-        var configurations = manager.configurations
+        var configurations = manager.configurations.filter { $0.id != legacyStarterDictationModeID }
+        let shouldClearActiveMode = manager.currentActiveConfiguration?.id == legacyStarterDictationModeID
+        ShortcutStore.removeShortcutStorage(for: .mode(legacyStarterDictationModeID))
+
         let existingIDs = Set(configurations.map(\.id))
-        let shouldAssignDefault = !manager.hasDefaultConfiguration()
+        let languageModeIDs = Set(languageDefinitions.map(\.modeID))
+        let shouldAssignDefault = !configurations.contains { $0.isDefault }
         var didAssignDefault = false
 
         if shouldMigrateProvider {
@@ -185,6 +200,9 @@ enum SottoVoiceDefaults {
         for definition in languageDefinitions {
             guard let index = configurations.firstIndex(where: { $0.id == definition.modeID }) else {
                 continue
+            }
+            if let modelName = configurations[index].selectedTranscriptionModelName {
+                configurations[index].selectedTranscriptionModelName = normalizedTranscriptionModelName(modelName)
             }
             if configurations[index].selectedTranscriptionModelName == nil {
                 configurations[index].selectedTranscriptionModelName = transcriptionModelName
@@ -201,6 +219,12 @@ enum SottoVoiceDefaults {
             if configurations[index].terminology.isEmpty {
                 configurations[index].terminology = definition.terminology
             }
+        }
+
+        if shouldAssignDefault,
+           let index = configurations.firstIndex(where: { languageModeIDs.contains($0.id) }) {
+            configurations[index].isDefault = true
+            didAssignDefault = true
         }
 
         let modes = languageDefinitions.compactMap { definition -> ModeConfig? in
@@ -237,6 +261,9 @@ enum SottoVoiceDefaults {
 
         configurations.append(contentsOf: modes)
         manager.replaceConfigurations(configurations)
+        if shouldClearActiveMode {
+            manager.setActiveConfiguration(nil)
+        }
         defaults.set(true, forKey: migrationKey)
     }
 
@@ -248,6 +275,10 @@ enum SottoVoiceDefaults {
             )
             ShortcutStore.seedShortcut(shortcut, for: .mode(definition.modeID))
         }
+    }
+
+    nonisolated static func normalizedTranscriptionModelName(_ modelName: String) -> String {
+        hiddenLegacyLocalTranscriptionModelNames.contains(modelName) ? transcriptionModelName : modelName
     }
 
     private static func uuid(_ value: String) -> UUID {

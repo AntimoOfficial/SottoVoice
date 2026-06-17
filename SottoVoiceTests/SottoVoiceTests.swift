@@ -1,15 +1,15 @@
 //
-//  VoiceInkTests.swift
-//  VoiceInkTests
+//  SottoVoiceTests.swift
+//  SottoVoiceTests
 //
 //  Created by Prakash Joshi on 15/10/2024.
 //
 
 import Foundation
 import Testing
-@testable import VoiceInk
+@testable import SottoVoice
 
-struct VoiceInkTests {
+struct SottoVoiceTests {
 
     @MainActor
     @Test func sottoVoiceLanguageDefinitionsCoverInitialScope() {
@@ -18,6 +18,46 @@ struct VoiceInkTests {
         #expect(Set(definitions.map(\.languageCode)) == Set(["zh", "ja", "en", "fr", "ko", "vi"]))
         #expect(Set(definitions.map(\.shortcutKeyCode)).count == definitions.count)
         #expect(definitions.allSatisfy { !$0.whisperPrompt.isEmpty && !$0.cleanupPrompt.isEmpty })
+    }
+
+    @MainActor
+    @Test func sottoVoiceVisibleLocalModelsAreMinimal() {
+        let localModelNames = Set(
+            TranscriptionModelRegistry.models
+                .filter { $0.provider == .whisper }
+                .map(\.name)
+        )
+
+        #expect(localModelNames == SottoVoiceDefaults.visibleLocalTranscriptionModelNames)
+    }
+
+    @MainActor
+    @Test func legacyWhisperModelNamesNormalizeToSottoVoiceDefault() {
+        #expect(SottoVoiceDefaults.normalizedTranscriptionModelName("ggml-large-v3-turbo") == "ggml-large-v3-turbo-q5_0")
+        #expect(SottoVoiceDefaults.normalizedTranscriptionModelName("custom-domain-model") == "custom-domain-model")
+    }
+
+    @Test func appLanguageSelectionSupportsSystemEnglishAndSimplifiedChinese() {
+        #expect(AppLanguage.system.locale == nil)
+        #expect(AppLanguage.english.locale?.identifier == "en")
+        #expect(AppLanguage.simplifiedChinese.locale?.identifier == "zh-Hans")
+        #expect(AppLanguage.system.appleLanguages == nil)
+        #expect(AppLanguage.english.appleLanguages == ["en"])
+        #expect(AppLanguage.simplifiedChinese.appleLanguages == ["zh-Hans"])
+    }
+
+    @Test func appLanguagePreferenceWritesAppleLanguagesOverride() throws {
+        let suiteName = "SottoVoiceTests.AppLanguagePreference.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+
+        AppLanguage.applyLanguagePreference(rawValue: AppLanguage.simplifiedChinese.rawValue, defaults: defaults)
+        #expect(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"] as? [String] == ["zh-Hans"])
+
+        AppLanguage.applyLanguagePreference(rawValue: AppLanguage.system.rawValue, defaults: defaults)
+        #expect(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"] == nil)
     }
 
     @Test func modeConfigurationPreservesLanguagePromptAndTerminology() throws {
@@ -71,7 +111,7 @@ struct VoiceInkTests {
 
     @MainActor
     @Test func permissionRecheckPublishesBusyStateAndCanBeCancelled() {
-        let suiteName = "VoiceInkTests.permissionRecheck"
+        let suiteName = "SottoVoiceTests.permissionRecheck"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }

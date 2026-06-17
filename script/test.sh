@@ -9,14 +9,14 @@ cd "$ROOT_DIR"
 make setup
 
 xcodebuild -quiet \
-  -project VoiceInk.xcodeproj \
-  -scheme VoiceInk \
+  -project SottoVoice.xcodeproj \
+  -scheme SottoVoice \
   -configuration Debug \
   -derivedDataPath "$DERIVED_DATA" \
   -packageAuthorizationProvider netrc \
   -xcconfig LocalBuild.xcconfig \
   -destination 'platform=macOS,arch=arm64' \
-  -only-testing:VoiceInkTests \
+  -only-testing:SottoVoiceTests \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGNING_ALLOWED=YES \
   DEVELOPMENT_TEAM="" \

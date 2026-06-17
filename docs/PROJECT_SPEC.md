@@ -228,7 +228,7 @@ audio → asr_raw → llm_cleaned → user_final
 - 本地 Whisper 负责识别，本地 Qwen3-0.6B 负责可降级的保守整理。
 - Qwen 由应用托管，不依赖 Ollama，也不要求 API key。
 - 每种语言使用独立快捷键、ASR 提示、整理提示词和术语表。
-- 第一阶段保留上游可执行名称，待闭环稳定后再完成品牌与 bundle identifier 迁移。
+- 产品身份、可执行名称、bundle identifier、Xcode 工程与 scheme 已迁移为 SottoVoice；旧 VoiceInk 标识仅用于上游继承说明和本地数据迁移。
 
 ## 11. 当前实现状态
 
@@ -243,6 +243,7 @@ audio → asr_raw → llm_cleaned → user_final
 - 旧云端整理配置会一次性迁移到本地 Qwen
 - 云端 provider、Custom provider 与 API key 配置界面已从产品入口移除
 - 最终粘贴文本默认保留在剪贴板
+- 当前应用会从旧 `com.prakashjoshipax.VoiceInk` 应用支持目录迁移模型、录音和 SwiftData store
 - 应用已在 Apple Silicon macOS 上成功构建并启动
 - Xcode Debug 配置已改为本地 ad-hoc 签名，可直接使用 Command 加 B 构建；工程会准备 Whisper、Qwen 与 `llama-server`
 - 六语言范围与模式配置编解码单元测试已通过

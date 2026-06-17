@@ -17,7 +17,7 @@ class FluidAudioModelManager: ObservableObject {
     var onModelDeleted: ((String) -> Void)?
     var onModelsChanged: (() -> Void)?
 
-    private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "FluidAudioModelManager")
+    private let logger = Logger(subsystem: "com.sottovoice.SottoVoice", category: "FluidAudioModelManager")
 
     // Add new Fluid Audio models here when support is added.
     private static let modelVersionMap: [String: AsrModelVersion] = [

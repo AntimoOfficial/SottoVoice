@@ -69,13 +69,10 @@ final class TranscriptionDelivery {
     }
 
     private func paste(_ text: String, output: OutputRuntimeConfiguration, actions: Actions) async {
-        var textToPaste = text
-        if let restrictionMessage = LicenseViewModel().usageRestrictionMessage {
-            textToPaste = """
-                \(restrictionMessage)
-                \n\(textToPaste)
-                """
-        }
+        // SottoVoice: Commercial license restriction check removed.
+        // Upstream VoiceInk prepended an upgrade nag-message to pasted
+        // text when the license was unlicensed or trial-expired.
+        let textToPaste = text
 
         let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
         let pastedText = textToPaste + (appendSpace ? " " : "")

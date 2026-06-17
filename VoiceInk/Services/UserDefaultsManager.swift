@@ -6,6 +6,8 @@ extension UserDefaults {
         static let selectedAudioDeviceUID = "selectedAudioDeviceUID"
         static let selectedAudioDeviceModelUID = "selectedAudioDeviceModelUID"
         static let prioritizedDevices = "prioritizedDevices"
+        // SottoVoice: Commercial affiliate promotion — unused in local builds.
+        // Upstream used this to dismiss the "Earn With VoiceInk Affiliate" card.
         static let affiliatePromotionDismissed = "VoiceInkAffiliatePromotionDismissed"
     }
 

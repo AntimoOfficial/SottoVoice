@@ -16,7 +16,7 @@ SottoVoice 不重新实现录音、快捷键、权限管理、模型下载和光
 
 | 项目 | 技术路线 | 主要优势 | 与本项目的偏差 |
 | --- | --- | --- | --- |
-| [VoiceInk](https://github.com/Beingpax/VoiceInk) | 原生 Swift、SwiftUI、AppKit、whisper.cpp | macOS 原生；已有模式、全局快捷键、个人词典、上下文、历史记录和本地模型管理 | GPL-3.0；品牌与 bundle identifier 需要后续迁移 |
+| [VoiceInk](https://github.com/Beingpax/VoiceInk) | 原生 Swift、SwiftUI、AppKit、whisper.cpp | macOS 原生；已有模式、全局快捷键、个人词典、上下文、历史记录和本地模型管理 | GPL-3.0；产品身份已在 SottoVoice 中独立迁移 |
 | [Handy](https://github.com/cjpais/Handy) | Tauri、Rust、Web 前端 | 完全离线；跨平台；Whisper 与 Parakeet；工程活跃且可扩展 | 跨平台架构增加 macOS 原生权限和输入体验的间接层；缺少可直接复用的分语言整理模式 |
 | [OpenWhispr](https://github.com/OpenWhispr/openwhispr) | Electron、React、whisper.cpp、sherpa-onnx、llama.cpp | 本地与云端模型并存；听写、会议和智能代理能力完整；MIT | 产品范围更宽，Electron 运行时较重；当前短期目标不需要会议、代理和云端路径 |
 

@@ -38,9 +38,9 @@ make dev           # build + run
 make clean         # Remove .dependencies/
 ```
 
-All builds use `LocalBuild.xcconfig` (unsigned, `LOCAL_BUILD` compilation flag). The `LOCAL_BUILD` flag disables iCloud/CloudKit and keychain access. The built app lands in `.local-build/Build/Products/Debug/VoiceInk.app`.
+All builds use `LocalBuild.xcconfig` (unsigned, `LOCAL_BUILD` compilation flag). The `LOCAL_BUILD` flag disables iCloud/CloudKit and keychain access. The built app lands in `.local-build/Build/Products/Debug/SottoVoice.app`.
 
-The Xcode scheme's post-build action runs `script/sign_local_app.sh`, which writes a stable designated requirement (`identifier com.prakashjoshipax.VoiceInk`) so that macOS TCC recognizes consecutive Debug builds as the same app for accessibility permissions.
+The Xcode scheme's post-build action runs `script/sign_local_app.sh`, which writes a stable designated requirement (`identifier com.sottovoice.SottoVoice`) so that macOS TCC recognizes consecutive Debug builds as the same app for accessibility permissions.
 
 ### Pinned Dependencies
 
@@ -56,7 +56,7 @@ macOS 14.4+, Apple Silicon, Xcode (full), Command Line Tools, Git, CMake, curl. 
 
 ## Architecture
 
-### Initialization Order (VoiceInkApp.init)
+### Initialization Order (SottoVoiceApp.init)
 
 The app's `init()` is the critical boot sequence. Do not reorder these steps:
 
@@ -89,7 +89,7 @@ This is the biggest SottoVoice-specific architectural change from upstream Voice
 - **`AIProvider.embedded`** (`AIService.swift`): The provider enum case `embedded = "SottoVoice Local"`. `requiresAPIKey == false`. `defaultModel == "Qwen3-0.6B"`. `baseURL == ""`.
 - **`ModeRuntimeResolver.cleanupProvider`** is hardcoded to `.embedded` — this is the SottoVoice hard constraint that prevents modes from routing cleanup to cloud providers.
 - **`AIEnhancementOutputFilter.filter()`** strips Qwen thinking blocks (`<think>...</think>`) from responses. If the filtered result is empty, it's treated as enhancement failure → falls back to ASR text.
-- The `llama-server` binary is embedded in the app bundle at `Contents/Resources/LocalLLM/llama-server`. The Qwen GGUF lives at `~/Library/Application Support/com.prakashjoshipax.VoiceInk/LocalLLM/qwen3-0.6b.gguf`.
+- The `llama-server` binary is embedded in the app bundle at `Contents/Resources/LocalLLM/llama-server`. The Qwen GGUF lives at `~/Library/Application Support/com.sottovoice.SottoVoice/LocalLLM/qwen3-0.6b.gguf`.
 
 ### Mode System
 
@@ -120,7 +120,7 @@ Multiple backends exist (Whisper, FluidAudio, Native Apple Speech, cloud provide
 
 ### SwiftData Stores
 
-Three separate stores under `~/Library/Application Support/com.prakashjoshipax.VoiceInk/`:
+Three separate stores under `~/Library/Application Support/com.sottovoice.SottoVoice/`:
 - `default.store` — `Transcription` records
 - `dictionary.store` — `VocabularyWord` + `WordReplacement` (iCloud-synced in production, local-only in `LOCAL_BUILD`)
 - `stats.store` — `SessionMetric` records
@@ -135,7 +135,7 @@ Three separate stores under `~/Library/Application Support/com.prakashjoshipax.V
 
 **Upstream VoiceInk owns**: Recording infrastructure, global shortcuts, permissions UI, model management, settings UI, history, cloud provider integrations (unused in default SottoVoice config), FluidAudio, LLMkit, Sparkle.
 
-Add SottoVoice-specific logic to files in `SottoVoice/` or the AI enhancement layer. Extend `ModeConfig` fields rather than building parallel systems. The upstream bundle ID and app name are intentionally preserved until the local loop is stable.
+Add SottoVoice-specific logic to files in `SottoVoice/` or the AI enhancement layer. Extend `ModeConfig` fields rather than building parallel systems. The product identity has migrated to SottoVoice; retained `VoiceInk` paths and type names mark inherited upstream code.
 
 ## Key Design Rules
 
@@ -149,7 +149,7 @@ Add SottoVoice-specific logic to files in `SottoVoice/` or the AI enhancement la
 
 ## Tests
 
-Tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`), not XCTest. Located in `VoiceInkTests/VoiceInkTests.swift`. Run via `./script/test.sh`.
+Tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`), not XCTest. Located in `SottoVoiceTests/SottoVoiceTests.swift`. Run via `./script/test.sh`.
 
 Current test coverage:
 - Six-language definition completeness (language codes, unique shortcuts, non-empty prompts)
@@ -159,7 +159,7 @@ Current test coverage:
 - `AIEnhancementOutputFilter` strips Qwen `<think>` blocks
 - `OnboardingCoordinator` permission recheck publishes busy state and supports cancellation
 
-UI tests exist in `VoiceInkUITests/` but are not suitable for headless CI (require manual macOS permission grants).
+UI tests exist in `SottoVoiceUITests/` but are not suitable for headless CI (require manual macOS permission grants).
 
 ## Troubleshooting Quick Reference
 
@@ -171,4 +171,4 @@ From `docs/UNDERSTANDING_SOTTOVOICE.md` (Lesson 12):
 | Records but no text | Whisper model in `WhisperModels`? `ModeRuntimeResolver` resolved model? Model loaded? WAV valid? |
 | ASR text, no cleanup | AI enhancement enabled? Provider is `SottoVoice Local`? `llama-server` in app bundle? `qwen3-0.6b.gguf` in `LocalLLM`? `llama-server.log` errors? |
 | Text on clipboard, not pasted | `AXIsProcessTrusted`? Correct app identity? Stable designated requirement applied? |
-| Accessibility "on" but `AXIsProcessTrusted` false | Old ad-hoc signature cached by TCC. Run `tccutil reset Accessibility com.prakashjoshipax.VoiceInk` and re-grant. |
+| Accessibility "on" but `AXIsProcessTrusted` false | Old ad-hoc signature cached by TCC. Run `tccutil reset Accessibility com.sottovoice.SottoVoice` and re-grant. |

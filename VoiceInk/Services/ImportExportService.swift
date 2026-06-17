@@ -205,8 +205,8 @@ class ImportExportService {
 
             let savePanel = NSSavePanel()
             savePanel.allowedContentTypes = [UTType.json]
-            savePanel.nameFieldStringValue = "VoiceInk_Settings_Backup.json"
-            savePanel.title = String(localized: "Export VoiceInk Settings")
+            savePanel.nameFieldStringValue = "SottoVoice_Settings_Backup.json"
+            savePanel.title = String(localized: "Export SottoVoice Settings")
             savePanel.message = String(localized: "Choose a location to save your settings.")
 
             DispatchQueue.main.async {
@@ -235,7 +235,7 @@ class ImportExportService {
         openPanel.canChooseFiles = true
         openPanel.canChooseDirectories = false
         openPanel.allowsMultipleSelection = false
-        openPanel.title = String(localized: "Import VoiceInk Settings")
+        openPanel.title = String(localized: "Import SottoVoice Settings")
         openPanel.message = String(localized: "Choose a settings backup, then select what you want to import.")
 
         guard openPanel.runModal() == .OK else {
@@ -341,7 +341,7 @@ class ImportExportService {
             if needsLocalModelReminder {
                 informativeText += "\n\n" + String(localized: "Local cleanup uses the app-managed Qwen model and does not require an API key.")
             }
-            informativeText += "\n\n" + String(localized: "It is recommended to restart VoiceInk for all changes to take full effect.")
+            informativeText += "\n\n" + String(localized: "It is recommended to restart SottoVoice for all changes to take full effect.")
             alert.informativeText = informativeText
             alert.alertStyle = .informational
             alert.addButton(withTitle: String(localized: "OK"))

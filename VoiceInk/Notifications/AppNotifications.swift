@@ -8,6 +8,8 @@ extension Notification.Name {
     static let dismissRecorderPanel = Notification.Name("dismissRecorderPanel")
     static let didChangeModel = Notification.Name("didChangeModel")
     static let aiProviderKeyChanged = Notification.Name("aiProviderKeyChanged")
+    // SottoVoice: Unused in local builds (commercial licensing removed).
+    // Upstream posted these from LicenseViewModel on validate/startTrial.
     static let licenseStatusChanged = Notification.Name("licenseStatusChanged")
     static let licenseCelebrationRequested = Notification.Name("licenseCelebrationRequested")
     static let navigateToDestination = Notification.Name("navigateToDestination")

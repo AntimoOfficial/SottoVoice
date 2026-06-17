@@ -4,7 +4,7 @@
 
 ## 1. 工程定位
 
-SottoVoice 不是从零开发的输入法框架，而是基于 VoiceInk 的原生 macOS 应用。当前第一阶段保留了上游的应用 target 与成熟基础能力，并在其模式系统和转录流水线上加入六语言预设、本地 Qwen 整理与明确的降级策略。
+SottoVoice 不是从零开发的输入法框架，而是基于 VoiceInk 的原生 macOS 应用。当前产品身份、bundle identifier、Xcode 工程、scheme 与可执行产物已经统一为 SottoVoice；部分源码目录和内部类型仍沿用上游命名，用来保留清晰的继承边界。
 
 当前日常主路径是：
 
@@ -143,7 +143,7 @@ SottoVoice 默认不恢复旧剪贴板，因此最终文本在粘贴后仍留在
 | `VoiceInk/Models` | SwiftData 与通用领域模型 |
 | `VoiceInk/Views` | SwiftUI 界面、AppKit 面板和设置页 |
 | `VoiceInk/Services` | 设备、词典、历史、日志、导入导出等横向能力 |
-| `VoiceInkTests` | 不依赖系统授权交互的自动化测试 |
+| `SottoVoiceTests` | 不依赖系统授权交互的自动化测试 |
 | `script` | 构建运行、测试和模型安装入口 |
 | `docs` | 产品边界、上游选型和代码导览 |
 
@@ -179,7 +179,7 @@ Xcode 的 Debug target 也可直接构建。工程中的预构建阶段调用 `m
 | Whisper 模型 | 应用支持目录 `WhisperModels` |
 | Qwen 模型和服务日志 | 应用支持目录 `LocalLLM` |
 
-上述应用支持目录目前以 `com.prakashjoshipax.VoiceInk` 命名，这是尚未完成品牌迁移的上游遗留。
+上述应用支持目录使用 `com.sottovoice.SottoVoice`。启动时会从上游旧目录 `com.prakashjoshipax.VoiceInk` 复制既有模型、录音与 SwiftData store，用于平滑迁移。
 
 ## 7. 依赖边界
 
@@ -237,8 +237,8 @@ Xcode 的 Debug target 也可直接构建。工程中的预构建阶段调用 `m
 
 ## 10. 当前工程边界
 
-- 可执行文件仍名为 `VoiceInk.app`。
-- bundle identifier 与应用支持目录仍沿用上游。
+- 可执行文件名为 `SottoVoice.app`。
+- bundle identifier 与应用支持目录使用 `com.sottovoice.SottoVoice`。
 - 许可证继承 VoiceInk 的 GPL-3.0。
 - Swift Package 中存在跟随 `main` 或 `master` 分支的上游依赖，原生推理依赖则已固定提交。
 - 真实麦克风、辅助功能和跨应用粘贴依赖 macOS TCC 授权，不能由无头测试完整替代。

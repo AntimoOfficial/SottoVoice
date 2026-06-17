@@ -30,7 +30,7 @@ Debug 构建不需要 Apple Developer 账户或额外钥匙串。共享 scheme �
 
 脚本按顺序执行：
 
-1. 终止正在运行的 `VoiceInk` 进程。
+1. 终止正在运行的 `SottoVoice` 进程。
 2. 在 `.dependencies` 中准备固定版本的 `whisper.cpp` 与 `llama.cpp`。
 3. 使用 `xcodebuild` 编译 Debug 版本。
 4. 将 `llama-server` 装配到应用资源目录并签名。
@@ -54,7 +54,7 @@ Codex 桌面端的 `Run` 动作由 `.codex/environments/environment.toml` 指向
 
 ## 在 Xcode 中构建
 
-打开 `VoiceInk.xcodeproj`，选择共享的 `VoiceInk` scheme 与 `My Mac`，即可使用 Command 加 B 构建或 Command 加 R 运行。Xcode 先完成正常 Debug 构建，scheme 的 `Apply Stable Local Signature` 后置动作再写入稳定 designated requirement。
+打开 `SottoVoice.xcodeproj`，选择共享的 `SottoVoice` scheme 与 `My Mac`，即可使用 Command 加 B 构建或 Command 加 R 运行。Xcode 先完成正常 Debug 构建，scheme 的 `Apply Stable Local Signature` 后置动作再写入稳定 designated requirement。
 
 Xcode target 内包含两个构建阶段：
 
@@ -69,7 +69,7 @@ Xcode target 内包含两个构建阶段：
 ./script/test.sh
 ```
 
-测试脚本复用同一套本地依赖，在 macOS arm64 目标上运行 `VoiceInkTests`。
+测试脚本复用同一套本地依赖，在 macOS arm64 目标上运行 `SottoVoiceTests`。
 
 ## 构建产物
 
@@ -78,12 +78,12 @@ Xcode target 内包含两个构建阶段：
 | Whisper 源码与 XCFramework | `.dependencies/whisper.cpp` |
 | llama.cpp 源码与构建目录 | `.dependencies/llama.cpp` |
 | Xcode Derived Data | `.local-build` |
-| Debug 应用 | `.local-build/Build/Products/Debug/VoiceInk.app` |
-| Whisper 模型 | `~/Library/Application Support/com.prakashjoshipax.VoiceInk/WhisperModels` |
-| Qwen 模型与本地服务日志 | `~/Library/Application Support/com.prakashjoshipax.VoiceInk/LocalLLM` |
-| 录音文件 | `~/Library/Application Support/com.prakashjoshipax.VoiceInk/Recordings` |
+| Debug 应用 | `.local-build/Build/Products/Debug/SottoVoice.app` |
+| Whisper 模型 | `~/Library/Application Support/com.sottovoice.SottoVoice/WhisperModels` |
+| Qwen 模型与本地服务日志 | `~/Library/Application Support/com.sottovoice.SottoVoice/LocalLLM` |
+| 录音文件 | `~/Library/Application Support/com.sottovoice.SottoVoice/Recordings` |
 
-当前应用名和 bundle identifier 仍沿用上游 VoiceInk。
+旧版 VoiceInk 应用支持目录仅作为启动迁移来源读取。
 
 ## 依赖如何准备
 
@@ -132,10 +132,10 @@ rmdir ~/VoiceInk-Dependencies
 
 录音需要麦克风权限；全局快捷键和模拟粘贴需要辅助功能权限。权限由 macOS TCC 管理，必须在系统设置中授予。
 
-若曾使用普通 ad-hoc 签名构建，系统设置可能保留一个只匹配旧构建哈希的 `VoiceInk.app` 条目，表现为开关已经打开但 `AXIsProcessTrusted()` 仍返回未授权。使用当前 scheme 重新构建后，执行一次：
+若曾使用普通 ad-hoc 签名构建，系统设置可能保留一个只匹配旧构建哈希的 `SottoVoice.app` 条目，表现为开关已经打开但 `AXIsProcessTrusted()` 仍返回未授权。使用当前 scheme 重新构建后，执行一次：
 
 ```bash
-tccutil reset Accessibility com.prakashjoshipax.VoiceInk
+tccutil reset Accessibility com.sottovoice.SottoVoice
 ```
 
 重新启动应用并再次授予辅助功能权限。此后普通 Debug 重编译不会再改变应用的 designated requirement。

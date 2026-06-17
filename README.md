@@ -35,7 +35,7 @@ SottoVoice 是一个面向个人长期使用的 macOS 语音输入工具。它�
 
 ## 当前状态
 
-- 已选定 VoiceInk 作为原生 Swift 基座
+- 已选定 VoiceInk 作为原生 Swift 基座，并将当前产品身份统一迁移为 SottoVoice
 - 已内置中文、日语、英语、法语、韩语和越南语六套模式
 - 每个模式独立保存快捷键、ASR 语言、Whisper 提示、整理提示词与术语表
 - 默认 ASR 为 `ggml-large-v3-turbo-q5_0`，默认整理模型为 `Qwen3-0.6B`
@@ -45,7 +45,7 @@ SottoVoice 是一个面向个人长期使用的 macOS 语音输入工具。它�
 - 已从最终应用包加载 Qwen GGUF 完成越南语整理烟雾测试；测试句保留声调符号与 `SottoVoice` 专名，模型请求约 `232 ms`
 - 开发机已安装 Whisper 与 Qwen3 模型；首次日常使用仍需在系统界面授予麦克风和辅助功能权限
 
-当前可执行产物仍沿用上游名称 `VoiceInk.app`。名称与 bundle identifier 的迁移不属于第一阶段闭环的前置条件。
+当前可执行产物、bundle identifier 与应用支持目录均使用 SottoVoice。应用启动时会从上游旧目录 `~/Library/Application Support/com.prakashjoshipax.VoiceInk` 复制既有模型、录音和 SwiftData store 到新目录，避免迁移时丢失本地数据。
 
 ## 技术边界
 
@@ -85,17 +85,19 @@ SottoVoice 是一个面向个人长期使用的 macOS 语音输入工具。它�
 | 韩语 | `Control + Option + 5` |
 | 越南语 | `Control + Option + 6` |
 
-开发机的 Whisper 模型目录为：
+Whisper 模型目录为：
 
 ```text
-~/Library/Application Support/com.prakashjoshipax.VoiceInk/WhisperModels
+~/Library/Application Support/com.sottovoice.SottoVoice/WhisperModels
 ```
 
 Qwen 模型目录为：
 
 ```text
-~/Library/Application Support/com.prakashjoshipax.VoiceInk/LocalLLM
+~/Library/Application Support/com.sottovoice.SottoVoice/LocalLLM
 ```
+
+旧版 VoiceInk 目录仅作为自动迁移来源读取。
 
 本地整理不需要 API key。Qwen 不可用或超时时，应用跳过整理并插入 ASR 原文。辅助功能权限不可用时，最终文本仍保留在剪贴板。
 

@@ -32,7 +32,12 @@ struct ModeConfigFormView: View {
     }
 
     private var localWhisperModels: [any TranscriptionModel] {
-        warmupSnapshot.usableTranscriptionModels.filter { $0.provider == .whisper }
+        warmupSnapshot.usableTranscriptionModels.filter {
+            $0.provider == .whisper &&
+            (SottoVoiceDefaults.visibleLocalTranscriptionModelNames.contains($0.name) ||
+             $0 is ImportedWhisperModel) &&
+            !SottoVoiceDefaults.hiddenLegacyLocalTranscriptionModelNames.contains($0.name)
+        }
     }
 
     private var selectedPrompt: CustomPrompt? {

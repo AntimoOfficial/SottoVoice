@@ -16,9 +16,9 @@
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "E11473AF2CBE0F0A00318EE4"
-                     BuildableName = "VoiceInk.app"
-                     BlueprintName = "VoiceInk"
-                     ReferencedContainer = "container:VoiceInk.xcodeproj">
+                     BuildableName = "SottoVoice.app"
+                     BlueprintName = "SottoVoice"
+                     ReferencedContainer = "container:SottoVoice.xcodeproj">
                   </BuildableReference>
                </EnvironmentBuildable>
             </ActionContent>
@@ -34,9 +34,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E11473AF2CBE0F0A00318EE4"
-               BuildableName = "VoiceInk.app"
-               BlueprintName = "VoiceInk"
-               ReferencedContainer = "container:VoiceInk.xcodeproj">
+               BuildableName = "SottoVoice.app"
+               BlueprintName = "SottoVoice"
+               ReferencedContainer = "container:SottoVoice.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -54,9 +54,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E11473C22CBE0F0B00318EE4"
-               BuildableName = "VoiceInkTests.xctest"
-               BlueprintName = "VoiceInkTests"
-               ReferencedContainer = "container:VoiceInk.xcodeproj">
+               BuildableName = "SottoVoiceTests.xctest"
+               BlueprintName = "SottoVoiceTests"
+               ReferencedContainer = "container:SottoVoice.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -65,9 +65,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E11473CC2CBE0F0B00318EE4"
-               BuildableName = "VoiceInkUITests.xctest"
-               BlueprintName = "VoiceInkUITests"
-               ReferencedContainer = "container:VoiceInk.xcodeproj">
+               BuildableName = "SottoVoiceUITests.xctest"
+               BlueprintName = "SottoVoiceUITests"
+               ReferencedContainer = "container:SottoVoice.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -87,9 +87,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E11473AF2CBE0F0A00318EE4"
-            BuildableName = "VoiceInk.app"
-            BlueprintName = "VoiceInk"
-            ReferencedContainer = "container:VoiceInk.xcodeproj">
+            BuildableName = "SottoVoice.app"
+            BlueprintName = "SottoVoice"
+            ReferencedContainer = "container:SottoVoice.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -104,9 +104,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E11473AF2CBE0F0A00318EE4"
-            BuildableName = "VoiceInk.app"
-            BlueprintName = "VoiceInk"
-            ReferencedContainer = "container:VoiceInk.xcodeproj">
+            BuildableName = "SottoVoice.app"
+            BlueprintName = "SottoVoice"
+            ReferencedContainer = "container:SottoVoice.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

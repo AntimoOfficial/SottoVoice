@@ -24,11 +24,6 @@ final class OnboardingFlowController {
         moveToExperienceStep(0, enhancementService: enhancementService)
     }
 
-    func goToLicenseStep() {
-        guard coordinator.isReadyForExperience() else { return }
-        coordinator.storedStage = OnboardingStage.license.rawValue
-    }
-
     func goToContextAwarenessStep() {
         guard coordinator.isReadyForExperience(),
               coordinator.shouldShowContextAwarenessAfterCurrentExperience else {
@@ -117,15 +112,6 @@ final class OnboardingFlowController {
         refreshExperienceModeState(enhancementService: enhancementService)
     }
 
-    func goToPreviousLicenseStep() {
-        guard coordinator.isReadyForExperience() else {
-            coordinator.storedStage = OnboardingStage.microphone.rawValue
-            return
-        }
-
-        coordinator.storedStage = OnboardingStage.trust.rawValue
-    }
-
     func advanceExperienceStep(enhancementService: AIEnhancementService) {
         guard coordinator.isCurrentExperienceReady() else {
             return
@@ -143,17 +129,6 @@ final class OnboardingFlowController {
         }
     }
 
-    func startLicenseTrial(onComplete: () -> Void) {
-        coordinator.licenseViewModel.startTrial()
-        completeOnboarding(onComplete: onComplete)
-    }
-
-    func activateLicense() {
-        Task { @MainActor in
-            await coordinator.licenseViewModel.validateLicense()
-        }
-    }
-
     func reconcileStage(enhancementService: AIEnhancementService) {
         if coordinator.stage == .microphone && !coordinator.requiredPermissionsGranted {
             goToPermissionsStep()
@@ -161,8 +136,7 @@ final class OnboardingFlowController {
 
         if (coordinator.stage == .experience ||
             coordinator.stage == .contextAwareness ||
-            coordinator.stage == .trust ||
-            coordinator.stage == .license) &&
+            coordinator.stage == .trust) &&
             !coordinator.isReadyForExperience() {
             goToFirstIncompleteSetupStep()
         }
@@ -209,7 +183,7 @@ final class OnboardingFlowController {
     }
 
     func completeOnboarding(onComplete: () -> Void) {
-        guard coordinator.stage == .license ||
+        guard coordinator.stage == .trust ||
                 coordinator.isCurrentExperienceReady() else {
             return
         }

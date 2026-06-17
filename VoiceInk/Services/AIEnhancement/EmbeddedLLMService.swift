@@ -17,7 +17,7 @@ final class EmbeddedLLMService: ObservableObject {
     @Published private(set) var lastError: String?
 
     private let port = 49321
-    private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "EmbeddedLLMService")
+    private let logger = Logger(subsystem: SottoVoiceAppIdentity.loggerSubsystem, category: "EmbeddedLLMService")
     private var process: Process?
     private var logHandle: FileHandle?
     private var startupTask: Task<Void, Error>?
@@ -141,8 +141,7 @@ final class EmbeddedLLMService: ObservableObject {
     }
 
     private var localLLMDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
+        SottoVoiceAppIdentity.applicationSupportDirectory
             .appendingPathComponent("LocalLLM", isDirectory: true)
     }
 

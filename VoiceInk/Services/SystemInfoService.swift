@@ -204,16 +204,9 @@ class SystemInfoService {
     }
 
     private func getLicenseStatus() -> String {
-        let licenseManager = LicenseManager.shared
-
-        // Check for existing license key and activation
-        if licenseManager.licenseKey != nil {
-            if licenseManager.activationId != nil || !UserDefaults.standard.bool(forKey: "VoiceInkLicenseRequiresActivation") {
-                return "Licensed (Pro)"
-            }
-        }
-
-        return "Not Licensed"
+        // SottoVoice: Commercial licensing removed.
+        // Upstream checked LicenseManager.shared for key + activation.
+        return "Local Build (commercial licensing removed)"
     }
 
     private func getCurrentLanguage() -> String {
